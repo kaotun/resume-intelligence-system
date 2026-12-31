@@ -40,12 +40,12 @@ flowchart LR
 
 All metrics are reproducible with one command (`python run.py eval --labels labels/ --output metrics.json`) and recorded in [`metrics.json`](metrics.json) and [`REPORT.md`](REPORT.md):
 
-| Architecture | IE Macro / Micro F1 | Page R@5 | MRR | QA (Det) | QA (Judge) | QA (Human) | Citation | Refusal / FalseRef | QA Latency | Cost |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`B0` Baseline** (RapidOCR, 1-pass, Fixed, Dense) | `0.764 / 0.718` | `0.690` | `0.708` | `0.406` | `0.531` | — | `0.875` | `1.00 / 0.06` | `3.88s` | **\$0.00** |
-| **`E2` Map-Reduce IE** (2-Col RapidOCR + Per-Page IE) | **`0.818`** `/ 0.770` | `0.690` | `0.708` | `0.438` | `0.500` | — | `0.813` | `1.00 / 0.06` | `3.84s` | **\$0.00** |
-| **`E7` SRAG SQLite** (Relational SQL + Anti-Frag.) | `0.764 / 0.718` | `0.690` | `0.708` | `0.688` | `0.594` | — | `0.938` | `1.00 / 0.03` | `5.95s` | **\$0.00** |
-| **`Final` (V3.1 Combined)** | `0.797 /` **`0.777`** | **`0.872`** | **`0.875`** | **`0.719`** | **`0.688`** | **`0.750`** *(32Q)* | **`1.000`** | **`1.00 / 0.00`** | `5.20s` | **\$0.00** |
+| Architecture | IE Macro F1 | IE Micro F1 | Page R@5 | MRR | QA (Det) | QA (Judge) | QA (Human) | Citation | Refusal | False Refusal | QA Latency | Cost |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`B0` Baseline** (RapidOCR, 1-pass, Fixed, Dense) | `0.764` | `0.718` | `0.690` | `0.708` | `0.406` | `0.531` | — | `0.875` | `1.000` | `0.063` | `3.88s` | **\$0.00** |
+| **`E2` Map-Reduce IE** (2-Col RapidOCR + Per-Page IE) | **`0.818`** | `0.770` | `0.690` | `0.708` | `0.438` | `0.500` | — | `0.813` | `1.000` | `0.063` | `3.84s` | **\$0.00** |
+| **`E7` SRAG SQLite** (Relational SQL + Anti-Frag.) | `0.764` | `0.718` | `0.690` | `0.708` | `0.688` | `0.594` | — | `0.938` | `1.000` | `0.031` | `5.95s` | **\$0.00** |
+| **`Final` (V3.1 Combined)** | `0.797` | **`0.777`** | **`0.872`** | **`0.875`** | **`0.719`** | **`0.688`** | **`0.750`** *(32Q)* | **`1.000`** | **`1.000`** | **`0.000`** | `5.20s` | **\$0.00** |
 
 > **Zero Domain Hardcoding:** `Final` achieves **100% (3/3)** on non-IT resumes (Philosophy, Physics, PwC Consulting), **100% (2/2)** on conjunctive multi-hop queries, **100% (32/32)** citation source & verbatim quote groundedness, **100% (8/8)** unanswerable refusal (including 3 adversarial traps), and **80.0% (32/40)** overall hand-validated accuracy.
 

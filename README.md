@@ -1,80 +1,91 @@
 # Resume Intelligence System
 
-An end-to-end **Document Information Extraction (IE)** and **100% Domain-Agnostic SRAG Relational + Dual-Layer Agentic Hybrid-RAG** system for candidate resumes across text-based PDFs, scanned PDFs, and images (JPG/PNG), covering single-column, multi-column, and designed layouts across arbitrary industries.
+<p align="left">
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+"/>
+  <img src="https://img.shields.io/badge/Runtime-Ollama%20Local%20%7C%20OpenAI--Compatible-0F172A?style=flat-square" alt="Ollama / OpenAI-Compatible"/>
+  <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Ready"/>
+  <img src="https://img.shields.io/badge/Local%20Cost-%240.00-10B981?style=flat-square" alt="Cost $0.00"/>
+  <img src="https://img.shields.io/badge/Tests-12%2F12%20Passing-22C55E?style=flat-square" alt="Tests Passing"/>
+</p>
 
-Built for the **Golden Owl Corporation — AI Intern Assignment (v1.0)** using a 100% local-first **Ollama** stack (\$0 cost, zero rate limits, fits 4 GB VRAM) with an **OpenAI-compatible client** configurable via `.env` (supports Ollama, OpenAI, OpenRouter, or Google Gemini).
+An end-to-end **Document Information Extraction (IE)** and **100% Domain-Agnostic SRAG Relational + Agentic Hybrid-RAG** system for resumes across text PDFs, scanned PDFs, and images (JPG/PNG), covering single-column, multi-column, and designed layouts across arbitrary industries.
 
----
-
-## Key Features (V3.1 SRAG Architecture — 100% Domain-Agnostic)
-
-- **2-Column Layout-Aware & Selective Vision Parsing (`src/parser.py`):**
-  - Born-digital PDFs (`PyMuPDF`) **and** OCR (`RapidOCR`) both apply geometric X–Y gutter detection to preserve natural two-column reading order (0 ms overhead, lifting `E2` Scanned PDF F1 to **`0.8050`**).
-  - **Selective Vision Routing** (`ocr_mode=selective_vision`, default) routes single-page images & single-page scans to `qwen2.5vl:3b` (`repeat_penalty=1.15` + automatic `RapidOCR` fallback) while keeping dense multi-page scans on 2-column `RapidOCR` (Image F1 **`0.8118`**).
-- **Page-Wise Map-Reduce Structured IE (`src/extractor.py`):**
-  - Extracts multi-page resumes **page-by-page (Map)** and deterministically merges **(Reduce)** across pages (`certifications F1: 0.077 → 0.579`, `E2` Macro F1 **`0.8177`**), with delimiter skill splitting (`skills F1: 0.627 → 0.768`), repetition-loop deduplication, regex contact anchors, truncated-JSON recovery, and strict `jsonschema` validation against [`resume.schema.json`](resume.schema.json) (**120/120 valid JSONs**).
-- **Dual-Store Hybrid RAG + SRAG SQLite + ConFit v2 HYRE (`src/indexer.py`, `src/retriever.py`):**
-  - *Layer A (Page-Aware Chunk Index):* Section-aware chunks with `[Candidate | Page | Section]` headers (supporting IT, Finance, Healthcare, Academia, Consulting, Marketing sections), `nomic-embed-text` dense vectors, `BM25Okapi` fused via **Reciprocal Rank Fusion (RRF)**, and CPU ONNX Cross-Encoder reranking (`ms-marco-MiniLM-L-12-v2`) — achieving **`Page R@5 = 0.8719`** (`+18.2` pts) and **`MRR = 0.8750`** (`+16.7` pts) on the 40-question hard benchmark.
-  - *Layer B (JSON Catalog + 6-Table Relational SQLite `catalog.db`, inspired by SRAG — ICLR 2026):* 0 MB VRAM, zero extra dependencies (`sqlite3`), dotted-abbreviation normalization (`Ph.D.` → `PhD`, `C.P.A.` → `CPA`), Unicode NFKD international name matching (`Seán Ó Murchú` ↔ `Sean O Murchu`), and **ConFit v2 HYRE (`arXiv:2502.12361`) + BM25 Length-Normalized TF-IDF JD Scoring** (zero hardcoded industry keywords).
-- **Query-Decomposed Agentic QA, Anti-Fragmentation, CRAG Refusal & Citation Verifier (`src/qa.py`):**
-  - *Zero Hardcoding:* Zero hardcoded IT skills, cities, universities, or certifications anywhere in `src/` (verified on Finance, Healthcare, and Marketing unit tests + **3/3 = 100%** on real Philosophy, Physics, and Consulting CVs + **2/2 = 100%** on conjunctive cross-field multi-hop queries).
-  - *Anti-Fragmentation & Zero-Bleed Comparisons:* Clean numbered SRAG evidence tables (*Levy et al., arXiv:2503.04388*) and entity-isolated side-by-side comparison (*Faithfulness-QA, arXiv:2604.25313*) lift `Final` to **75.00% human accuracy (24/32)**, **71.88% det (+31.3 pts vs `B0`)**, **68.75% judge**, **100.0% citation accuracy (32/32)**, **100.0% refusal (8/8)**, and **0.00% false refusals (0/32)** at **5.20s/query**.
-- **Lossless Latency Controls:** Ollama `keep_alive: "10m"` keeps models warm in VRAM, and `LLM_CONCURRENCY` in `.env` (`1` for 4 GB local GPU; `4–8` for Cloud APIs / GPU servers) parallelizes Map-Reduce pages and isolated comparison branches.
-- **One-Command Reproducible Evaluation:** `python run.py eval --labels labels/ --output metrics.json` reproduces all **9 architectures (`B0`, `E1`–`E7`, `Final`)** reported in [`REPORT.md`](REPORT.md).
+Built for the **Golden Owl Corporation — AI Intern Assignment (v1.0)** on a local 4 GB VRAM GPU (**\$0.00 cost**, zero rate limits) with 1-line `.env` switching to OpenAI, Google Gemini, or OpenRouter.
 
 ---
 
-## Dataset & Hard Diverse Evaluation Benchmark (30 Real Resumes, 40 Questions)
+## System Architecture (V3.1)
 
-- **100% Real External Public Resumes** (zero synthetic resumes, zero unconsented private PII), sourced from 30 distinct official open-source template repositories documented in [`data/dataset_manifest.json`](data/dataset_manifest.json):
-  - **17 GitHub Templates**, **9 Typst Universe `@preview` Templates**, and **4 Overleaf Public Gallery Templates** — spanning Software/AI/Cloud **and** non-IT fields (Philosophy, Physics, Executive/Marketing, Academia, Consulting).
-- **Exact 10×3×3 Distribution:** 10 `text_pdf`, 10 `scanned_pdf` (180 DPI image-only with rotation/blur/noise/JPEG degradation), 10 `image` (5 PNG, 5 JPG); 10 `single_column`, 10 `multi_column`, 10 `designed`.
-- **Gold Labels:**
-  - [`labels/ie_gold.json`](labels/ie_gold.json): **15 hand-verified real resumes** (balanced 5×3×3 across formats and layouts).
-  - [`labels/qa_gold.jsonl`](labels/qa_gold.jsonl): **40 hard/diverse QA questions** (10 IT single, 3 non-IT single incl. Page 2, 8 multi-candidate, 4 comparison, 3 JD-relevance against [`job_description.md`](job_description.md), 2 aggregation/counting, 2 cross-field multi-hop, and **8 unanswerable** incl. 3 adversarial near-miss/Finance traps).
-  - [`labels/judge_validation.json`](labels/judge_validation.json): **32/32 hand-validated** LLM-as-a-Judge verdicts (`human accuracy = 75.00%`, `judge = 68.75%`, `agreement = 75.00%`, Cohen's $\kappa = 0.3846$).
+```mermaid
+flowchart LR
+    A["Resumes<br/>PDF · Scan · JPG/PNG"] --> B["1. Layout Parser<br/>PyMuPDF · 2-Col RapidOCR<br/>Selective VLM"]
+    B --> C["2. Map-Reduce IE<br/>Per-Page 3B → Merge<br/>Schema Guard"]
+    B --> D["3A. Vector Index<br/>Dense + BM25 + RRF<br/>ONNX Reranker"]
+    C --> E["3B. Relational Store<br/>JSON + 6-Table SQLite"]
+    D & E --> F["4. SRAG QA Router<br/>SQL · HYRE JD · Compare<br/>CRAG Gate · Citations"]
+    F --> G["Grounded JSONL<br/>Answer + Exact Quotes"]
 
----
-
-## Models & Expected Cost
-
-| Component | Default Local Model (Ollama / ONNX / SQLite) | Cost (30 Resumes + 40 QA) | Cloud API Alternative (`.env`) |
-| :--- | :--- | :---: | :--- |
-| **LLM (IE, Text-to-SQL & QA)** | `qwen2.5:3b` (Ollama, ~1.9 GB) | **\$0.00** | `gpt-4o-mini` (~\$0.11) / `gemini-2.5-flash` |
-| **Selective Vision OCR** | `qwen2.5vl:3b` (Ollama, ~3.2 GB) | **\$0.00** | `gpt-4o-mini` (~\$0.08) / `gemini-2.5-flash` |
-| **Embeddings** | `nomic-embed-text` (Ollama, ~274 MB) | **\$0.00** | `text-embedding-3-small` (<\$0.01) |
-| **Reranker & Relational DB** | `ms-marco-MiniLM-L-12-v2` (ONNX CPU, ~21 MB) + `sqlite3` | **\$0.00** | Local ONNX + SQLite (0 MB VRAM) |
-| **Total Expected Cost** | **100% Local** | **\$0.00** | **~\$0.20** (well under USD 2.00 limit) |
+    style A fill:#eff6ff,stroke:#3b82f6,color:#1e3a8a
+    style B fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    style C fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+    style D fill:#ccfbf1,stroke:#0d9488,color:#115e59
+    style E fill:#ccfbf1,stroke:#0d9488,color:#115e59
+    style F fill:#d1fae5,stroke:#059669,color:#065f46
+    style G fill:#0f172a,stroke:#334155,color:#f8fafc
+```
 
 ---
 
-## Setup Instructions
+## Verified Benchmark Highlights (30 Real Resumes, 40 Hard Questions)
 
-### Option A — Local Setup (One-Command Virtualenv)
+All metrics are reproducible with one command (`python run.py eval --labels labels/ --output metrics.json`) and recorded in [`metrics.json`](metrics.json) and [`REPORT.md`](REPORT.md):
 
-**Prerequisites:** Python 3.10+ (tested on Python 3.12) and [Ollama](https://ollama.com/) running locally (or an OpenAI-compatible API key in `.env`).
+| Architecture | IE Macro / Micro F1 | Page R@5 | MRR | QA (Det) | QA (Judge) | QA (Human) | Citation | Refusal / FalseRef | QA Latency | Cost |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`B0` Baseline** (RapidOCR, 1-pass, Fixed, Dense) | `0.764 / 0.718` | `0.690` | `0.708` | `0.406` | `0.531` | — | `0.875` | `1.00 / 0.06` | `3.88s` | **\$0.00** |
+| **`E2` Map-Reduce IE** (2-Col RapidOCR + Per-Page IE) | **`0.818`** `/ 0.770` | `0.690` | `0.708` | `0.438` | `0.500` | — | `0.813` | `1.00 / 0.06` | `3.84s` | **\$0.00** |
+| **`E7` SRAG SQLite** (Relational SQL + Anti-Frag.) | `0.764 / 0.718` | `0.690` | `0.708` | `0.688` | `0.594` | — | `0.938` | `1.00 / 0.03` | `5.95s` | **\$0.00** |
+| **`Final` (V3.1 Combined)** | `0.797 /` **`0.777`** | **`0.872`** | **`0.875`** | **`0.719`** | **`0.688`** | **`0.750`** *(32Q)* | **`1.000`** | **`1.00 / 0.00`** | `5.20s` | **\$0.00** |
+
+> **Zero Domain Hardcoding:** `Final` achieves **100% (3/3)** on non-IT resumes (Philosophy, Physics, PwC Consulting), **100% (2/2)** on conjunctive multi-hop queries, **100% (32/32)** citation source & verbatim quote groundedness, **100% (8/8)** unanswerable refusal (including 3 adversarial traps), and **80.0% (32/40)** overall hand-validated accuracy.
+
+---
+
+## Core Design Highlights
+
+- **Layout-Aware & Selective Vision Parsing ([`src/parser.py`](src/parser.py)):** Geometric X–Y gutter detection for 2-column reading order in both `PyMuPDF` and `RapidOCR` (`E2` Scan F1 **`0.8050`**); routes 1-page images/scans to `qwen2.5vl:3b` with automatic `RapidOCR` fallback (Image F1 **`0.8118`**).
+- **Page-Wise Map-Reduce IE ([`src/extractor.py`](src/extractor.py)):** Extracts multi-page CVs page-by-page and merges deterministically (`certifications F1: 0.077 → 0.579`), with skill splitting, repetition deduplication, truncated-JSON recovery, and strict [`resume.schema.json`](resume.schema.json) validation (**120/120 valid JSONs**).
+- **Dual-Store Hybrid + SRAG Index ([`src/indexer.py`](src/indexer.py), [`src/retriever.py`](src/retriever.py)):**
+  - *Layer A:* Section-aware `[Candidate | Page | Section]` chunks + `nomic-embed-text` dense + `BM25Okapi` fused via **RRF** + CPU ONNX Cross-Encoder (`ms-marco-MiniLM-L-12-v2`).
+  - *Layer B:* Read-only **6-table SQLite (`catalog.db`, 0 MB VRAM)** (*SRAG, ICLR 2026*) with dotted-abbreviation normalization (`Ph.D.` → `PhD`, `C.P.A.` → `CPA`), Unicode NFKD international name matching, and **ConFit v2 HYRE + BM25 Length-Norm** JD scoring.
+- **Agentic QA & Guardrails ([`src/qa.py`](src/qa.py)):** Decomposed query router (single, multi-candidate, aggregation, multi-hop, comparison, JD fit), *Levy et al.* anti-fragmentation tables, *Faithfulness-QA* zero-bleed entity-isolated comparisons, CRAG refusal gates, and ALCE verbatim quote snapping.
+
+---
+
+## Quick Start
+
+### Option A — Local Setup (Python 3.10+ & Ollama)
 
 ```bash
 # 1. Create virtual environment and install dependencies
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
-# On Windows PowerShell:
+# Windows PowerShell:
 # python -m venv .venv; .\.venv\Scripts\pip.exe install -r requirements.txt
 
-# 2. Pull local Ollama models (skip if using a Cloud API in .env)
+# 2. Pull local Ollama models (skip if using a Cloud API via .env)
 ollama pull qwen2.5:3b
 ollama pull nomic-embed-text
-ollama pull qwen2.5vl:3b   # Used for Selective Vision OCR on single-page images & scans
+ollama pull qwen2.5vl:3b
 
-# 3. Configure environment
+# 3. Configure environment (defaults to local Ollama; switch to OpenAI/Gemini via .env)
 cp .env.example .env
 ```
 
-### Option B — Docker Setup
+### Option B — Docker
 
 ```bash
 docker build -t resume-intelligence .
 
-# Run against host Ollama (Linux/macOS/Windows Docker Desktop)
 docker run --rm --env-file .env \
   -e LLM_BASE_URL=http://host.docker.internal:11434/v1 \
   -e VISION_BASE_URL=http://host.docker.internal:11434/v1 \
@@ -86,36 +97,47 @@ docker run --rm --env-file .env \
 
 ---
 
-## Running the Mandatory CLI Interface
+## CLI Usage (Mandatory Interface)
 
 ```bash
-# 1. Extract: one schema-valid JSON file per resume in --output
+# 1. Extract structured, schema-valid JSON for every resume
 python run.py extract --input data/resumes --output output/extracted
 
-# 2. Index: builds the Dual-Store Index (page chunks + JSON catalog + SQLite catalog.db)
+# 2. Build the Dual-Store Index (page chunks + JSON catalog + SQLite catalog.db)
 python run.py index --input data/resumes
 
-# 3. Ask: answers questions in JSONL -> {"id", "answer", "citations": [{"resume_id", "page", "quote"}], "answerable"}
+# 3. Answer questions -> JSONL with {"id", "answer", "citations", "answerable"}
 python run.py ask --questions labels/qa_gold.jsonl --output output/answers.jsonl
 
-# 4. Eval: reproduces all 9 architectures (B0, E1-E7, Final) reported in REPORT.md
+# 4. Reproduce all 9 ablation experiments (B0, E1-E7, Final) reported in REPORT.md
 python run.py eval --labels labels/ --output metrics.json
 ```
 
-**Optional CLI flags:**
+<details>
+<summary><b>Optional CLI Flags & Unit Tests</b></summary>
+
 - `extract --ocr-mode rapidocr|vision|selective_vision --ie-mode single_pass|map_reduce`
 - `index --extracted <dir> --chunking-mode fixed|section --ocr-mode rapidocr|vision|selective_vision --index-dir <dir>`
 - `ask --retrieval-mode dense|hybrid --reranker true|false --qa-mode standard|decomposed|srag --index-dir <dir>`
 - `eval --data <resumes_dir> --baseline-only` (or `--reuse-extracted`)
+- Run unit tests: `python tests/test_smoke.py` (12 tests: schema, chunking, citations, IE, JSON repair, 2-col OCR, cross-domain Finance/Medical/Marketing, SRAG SQLite, V3.1 upgrades)
 
-### Tests & Dataset Rebuild Scripts
+</details>
 
-```bash
-python tests/test_smoke.py                 # 12 unit tests: schema, chunking, citation, IE, JSON repair, 2-col OCR, cross-domain, SRAG SQLite, V3.1 upgrades
-python scripts/fetch_30_external.py        # Fetch GitHub & Overleaf public template resumes
-python scripts/fetch_typst_and_hf.py       # Fetch Typst Universe @preview public template resumes
-python scripts/build_30_real_dataset.py    # Rebuild 30-resume dataset + 15 IE gold + base QA gold
-```
+---
+
+## Dataset & Models
+
+- **30 Real External Resumes (0% synthetic, zero unconsented PII):** 17 GitHub, 9 Typst Universe `@preview`, and 4 Overleaf public templates documented in [`data/dataset_manifest.json`](data/dataset_manifest.json), balanced **10×3×3** (`10 text_pdf / 10 scanned_pdf / 10 image`; `10 single_column / 10 multi_column / 10 designed`).
+- **Gold Labels:** [`labels/ie_gold.json`](labels/ie_gold.json) (15 hand-verified CVs), [`labels/qa_gold.jsonl`](labels/qa_gold.jsonl) (40 hard/diverse questions: 32 answerable + 8 unanswerable), [`labels/judge_validation.json`](labels/judge_validation.json) (32/32 manual audit of LLM-as-a-judge).
+
+| Component | Default Local Stack (4 GB VRAM) | Cost (30 CVs + 40 QA) | Cloud Alternative (`.env`) |
+| :--- | :--- | :---: | :--- |
+| **LLM (IE, SQL & QA)** | `qwen2.5:3b` (Ollama, ~1.9 GB) | **\$0.00** | `gpt-4o-mini` (~\$0.11) / `gemini-2.5-flash` |
+| **Selective Vision OCR** | `qwen2.5vl:3b` (Ollama, ~3.2 GB) | **\$0.00** | `gpt-4o-mini` (~\$0.08) / `gemini-2.5-flash` |
+| **Embeddings** | `nomic-embed-text` (Ollama, ~274 MB) | **\$0.00** | `text-embedding-3-small` (<\$0.01) |
+| **Reranker & SQLite** | `ms-marco-MiniLM-L-12-v2` (ONNX CPU) + `sqlite3` | **\$0.00** | Local ONNX + SQLite (0 MB VRAM) |
+| **Total Expected Cost** | **100% Local** | **\$0.00** | **~\$0.20** (< \$2.00 limit) |
 
 ---
 
@@ -125,34 +147,16 @@ python scripts/build_30_real_dataset.py    # Rebuild 30-resume dataset + 15 IE g
 resume-intelligence-system/
 ├── run.py                      # Mandatory CLI entrypoint (extract, index, ask, eval)
 ├── resume.schema.json          # JSON Schema (Draft 2020-12) for extracted resumes
-├── job_description.md          # Target role JD (Senior Software & AI/Cloud Systems Engineer)
-├── .env.example                # OpenAI-compatible & V3 SRAG experiment/concurrency flag template
+├── job_description.md          # Target role JD for relevance & ranking queries
+├── .env.example                # OpenAI-compatible & experiment/concurrency flags
 ├── Dockerfile                  # Containerized runtime
-├── requirements.txt            # Lean Python dependencies (PyMuPDF, RapidOCR, ONNX, OpenAI SDK)
-├── src/
-│   ├── config.py               # Environment & experiment switches (ocr/ie/chunking/retrieval/reranker/qa/concurrency)
-│   ├── llm_client.py           # OpenAI-compatible LLM / Vision / Embedding client + keep_alive + JSON recovery
-│   ├── parser.py               # PyMuPDF X-Y sort + 2-Col RapidOCR + Selective Vision LLM + fallback
-│   ├── extractor.py            # Page-Wise Map-Reduce IE (parallelizable) + skill split + dedup + schema validator
-│   ├── indexer.py              # Fixed vs Section-aware chunking + JSON Catalog + 6-table SQLite catalog.db
-│   ├── retriever.py            # Dense, Hybrid (BM25 + RRF), ONNX Reranker, Read-Only SQLite, Dynamic Cross-Encoder JD scorer
-│   ├── qa.py                   # SRAG Text-to-SQL + Decomposed Agentic QA + CRAG/Attribute Refusal + ALCE Verifier
-│   └── evaluator.py            # IE P/R/F1, Recall@K, MRR, QA, Citation, Refusal, 9-run Task 2 suite (B0, E1-E7, Final)
-├── scripts/
-│   ├── fetch_30_external.py    # Fetches GitHub & Overleaf open-source template resumes
-│   ├── fetch_typst_and_hf.py   # Fetches Typst Universe @preview template resumes
-│   ├── build_30_real_dataset.py# Assembles 30-resume 100% real dataset + gold labels
-│   └── generate_dataset.py     # Scan/photo degradation utilities
-├── data/
-│   ├── resumes/                # 30 real external open-source resumes (10 text_pdf, 10 scanned_pdf, 10 image)
-│   └── dataset_manifest.json   # Full provenance, license, format, layout, and page metadata
-├── labels/
-│   ├── ie_gold.json            # 15 hand-verified real resumes (balanced 5x3x3)
-│   ├── qa_gold.jsonl           # 40 hard/diverse QA questions (32 answerable + 8 unanswerable)
-│   └── judge_validation.json   # Hand-validation of all 32 answerable LLM-as-a-Judge verdicts
-├── tests/
-│   └── test_smoke.py           # 12 unit tests covering V1, V2, V3/V3.1 SRAG & cross-domain generalization
+├── requirements.txt            # Python dependencies
+├── src/                        # Modular pipeline (parser, extractor, indexer, retriever, qa, evaluator)
+├── scripts/                    # Reproducible open-source resume fetch & dataset build scripts
+├── data/                       # 30 real external open-source resumes + dataset_manifest.json
+├── labels/                     # ie_gold.json (15), qa_gold.jsonl (40), judge_validation.json (32)
+├── tests/test_smoke.py         # 12 unit tests covering IE, RAG, SRAG SQLite & cross-domain checks
 ├── metrics.json                # Full reproducible output of `python run.py eval` (B0, E1-E7, Final)
 ├── REPORT.md                   # Technical report (<= 4 pages)
-└── AI_USAGE.md                 # AI tools, prompts, and concrete AI mistakes caught during development
+└── AI_USAGE.md                 # AI tools, workflow, and real mistakes caught & fixed
 ```

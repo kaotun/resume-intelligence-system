@@ -1,0 +1,976 @@
+{
+  "r01_byungjin_park": {
+    "resume_id": "r01_byungjin_park",
+    "source_file": "r01_byungjin_park.pdf",
+    "input_type": "text_pdf",
+    "layout": "designed",
+    "name": "Byungjin Park",
+    "email": "posquit0.bj@gmail.com",
+    "phone": "(+82) 10-9030-1843",
+    "education": [
+      {
+        "institution": "POSTECH (Pohang University of Science and Technology)",
+        "degree": "B.S.",
+        "field": "Computer Science and Engineering",
+        "start_date": "Mar. 2010",
+        "end_date": "Aug. 2017",
+        "gpa": null
+      }
+    ],
+    "experience": [
+      {
+        "company": "Dunamu Inc.",
+        "title": "DevOps Engineer"
+      },
+      {
+        "company": "Danggeun Pay Inc. (KarrotPay)",
+        "title": "Founding Member & Site Reliability Engineer & Infrastructure Team Lead"
+      },
+      {
+        "company": "Danggeun Market Inc.",
+        "title": "Site Reliability Engineer"
+      },
+      {
+        "company": "Kasa",
+        "title": "Founding Member & Director of Infrastructure Division"
+      },
+      {
+        "company": "Omnious. Co., Ltd.",
+        "title": "Software Architect"
+      },
+      {
+        "company": "PLAT Corp.",
+        "title": "Co-founder & Software Engineer"
+      },
+      {
+        "company": "R.O.K Cyber Command, MND",
+        "title": "Software Engineer & Security Researcher"
+      },
+      {
+        "company": "ShitOne Corp.",
+        "title": "Software Engineer"
+      }
+    ],
+    "skills": [
+      "AWS",
+      "Kubernetes",
+      "Terraform",
+      "Docker",
+      "ArgoCD",
+      "Kustomize",
+      "Istio",
+      "Kafka",
+      "Elasticsearch",
+      "Grafana",
+      "InfluxDB",
+      "Ansible",
+      "Packer",
+      "Node.js",
+      "Kong",
+      "Okta",
+      "CircleCI"
+    ],
+    "projects": [],
+    "certifications": [
+      {
+        "name": "AWS Certified Advanced Networking - Specialty"
+      },
+      {
+        "name": "AWS Certified Security - Specialty"
+      },
+      {
+        "name": "AWS Certified Solutions Architect - Professional"
+      },
+      {
+        "name": "AWS Certified SysOps Administrator - Associate"
+      },
+      {
+        "name": "Certified Kubernetes Application Developer (CKAD)"
+      },
+      {
+        "name": "HashiCorp Certified: Terraform Authoring and Operations Professional"
+      },
+      {
+        "name": "HashiCorp Certified: Terraform Associate (003)"
+      },
+      {
+        "name": "HashiCorp Certified: Consul Associate (003)"
+      },
+      {
+        "name": "HashiCorp Certified: Vault Associate (003)"
+      }
+    ]
+  },
+  "r02_marissa_mayer": {
+    "resume_id": "r02_marissa_mayer",
+    "source_file": "r02_marissa_mayer.pdf",
+    "input_type": "text_pdf",
+    "layout": "multi_column",
+    "name": "Marissa Mayer",
+    "email": "mmayer@yahoo-inc.com",
+    "phone": "000-00-0000",
+    "education": [
+      {
+        "institution": "Stanford University",
+        "degree": "M.S.",
+        "field": "Computer Science"
+      },
+      {
+        "institution": "Stanford University",
+        "degree": "B.S.",
+        "field": "Symbolic Systems"
+      }
+    ],
+    "experience": [
+      {
+        "company": "Yahoo!",
+        "title": "President & CEO"
+      },
+      {
+        "company": "Google",
+        "title": "Vice President of Location & Services"
+      },
+      {
+        "company": "Google",
+        "title": "Vice President of Search Products & UX"
+      },
+      {
+        "company": "Google",
+        "title": "Product Manager & UI Lead"
+      }
+    ],
+    "skills": [
+      "UX",
+      "Mobile Devices & Applications",
+      "Product Management & Marketing",
+      "English",
+      "Spanish",
+      "German"
+    ],
+    "projects": [],
+    "certifications": []
+  },
+  "r03_debarghya_das": {
+    "resume_id": "r03_debarghya_das",
+    "source_file": "r03_debarghya_das.pdf",
+    "input_type": "text_pdf",
+    "layout": "multi_column",
+    "name": "Debarghya Das",
+    "email": "deedy@fb.com",
+    "phone": "607.379.5733",
+    "education": [
+      {
+        "institution": "Cornell University",
+        "degree": "MEng",
+        "field": "Computer Science"
+      },
+      {
+        "institution": "Cornell University",
+        "degree": "BS",
+        "field": "Computer Science"
+      },
+      {
+        "institution": "La Martiniere for Boys",
+        "degree": "High School",
+        "field": null
+      }
+    ],
+    "experience": [
+      {
+        "company": "Facebook",
+        "title": "Software Engineer"
+      },
+      {
+        "company": "Coursera",
+        "title": "KPCB Fellow + Software Engineering Intern"
+      },
+      {
+        "company": "Google",
+        "title": "Software Engineering Intern"
+      },
+      {
+        "company": "Phabricator",
+        "title": "Open Source Contributor & Team Leader"
+      },
+      {
+        "company": "Cornell Robot Learning Lab",
+        "title": "Researcher"
+      },
+      {
+        "company": "Cornell Phonetics Lab",
+        "title": "Head Undergraduate Researcher"
+      }
+    ],
+    "skills": [
+      "Java",
+      "Shell",
+      "Python",
+      "Javascript",
+      "OCaml",
+      "Matlab",
+      "Rails",
+      "LaTeX",
+      "C",
+      "C++",
+      "CSS",
+      "PHP",
+      "Assembly",
+      "AS3",
+      "iOS",
+      "Android",
+      "MySQL"
+    ],
+    "projects": [
+      {
+        "name": "PlanIt"
+      },
+      {
+        "name": "QuickTongue"
+      }
+    ],
+    "certifications": []
+  },
+  "r04_sourabh_bajaj": {
+    "resume_id": "r04_sourabh_bajaj",
+    "source_file": "r04_sourabh_bajaj.pdf",
+    "input_type": "text_pdf",
+    "layout": "single_column",
+    "name": "Sourabh Bajaj",
+    "email": "sourabh@sourabhbajaj.com",
+    "phone": "+1-123-456-7890",
+    "education": [
+      {
+        "institution": "Georgia Institute of Technology",
+        "degree": "Master of Science",
+        "field": "Computer Science"
+      },
+      {
+        "institution": "Birla Institute of Technology and Science",
+        "degree": "Bachelor of Engineering",
+        "field": "Electrical and Electronics"
+      }
+    ],
+    "experience": [
+      {
+        "company": "Google",
+        "title": "Software Engineer"
+      },
+      {
+        "company": "Coursera",
+        "title": "Senior Software Engineer"
+      },
+      {
+        "company": "Lucena Research",
+        "title": "Data Scientist"
+      },
+      {
+        "company": "Georgia Institute of Technology",
+        "title": "Research and Teaching Assistant"
+      }
+    ],
+    "skills": [
+      "TensorFlow",
+      "Apache Beam",
+      "Python",
+      "R",
+      "Docker",
+      "AWS",
+      "Hadoop",
+      "Cassandra",
+      "Amazon Redshift",
+      "D3",
+      "Machine Learning"
+    ],
+    "projects": [
+      {
+        "name": "QuantSoftware Toolkit"
+      },
+      {
+        "name": "GitHub Visualization"
+      },
+      {
+        "name": "Recommendation System"
+      },
+      {
+        "name": "Mac Setup"
+      }
+    ],
+    "certifications": []
+  },
+  "r06_stephen_xu": {
+    "resume_id": "r06_stephen_xu",
+    "source_file": "r06_stephen_xu.pdf",
+    "input_type": "text_pdf",
+    "layout": "single_column",
+    "name": "Stephen Xu",
+    "email": "stxu@hmc.edu",
+    "phone": null,
+    "education": [
+      {
+        "institution": "Harvey Mudd College",
+        "degree": "Bachelor's of Science",
+        "field": "Computer Science and Mathematics"
+      }
+    ],
+    "experience": [
+      {
+        "company": "Microscopic Circus, Schrodinger's University",
+        "title": "Subatomic Shepherd and Caffeine Connoisseur"
+      },
+      {
+        "company": "Organic Stupidity Startup",
+        "title": "AI Wrangler and Code Ninja"
+      },
+      {
+        "company": "Pixels & Profit Interactive",
+        "title": "Digital Playground Architect"
+      },
+      {
+        "company": "Bits & Bytes Consulting",
+        "title": "Code Conjurer Intern"
+      }
+    ],
+    "skills": [
+      "JavaScript",
+      "Python",
+      "C/C++",
+      "HTML/CSS",
+      "Java",
+      "Bash",
+      "R",
+      "Flutter",
+      "Dart",
+      "React",
+      "Astro",
+      "Svelte",
+      "Tailwind CSS",
+      "Git",
+      "UNIX",
+      "Docker",
+      "Caddy",
+      "NGINX",
+      "Google Cloud Platform"
+    ],
+    "projects": [
+      {
+        "name": "Hyperschedule"
+      }
+    ],
+    "certifications": []
+  },
+  "r11_adrien_friggeri": {
+    "resume_id": "r11_adrien_friggeri",
+    "source_file": "r11_adrien_friggeri.pdf",
+    "input_type": "scanned_pdf",
+    "layout": "multi_column",
+    "name": "Adrien Friggeri",
+    "email": "adrien@friggeri.net",
+    "phone": null,
+    "education": [
+      {
+        "institution": "DNET/INRIA, LIP/ENS de Lyon",
+        "degree": "Ph.D. candidate",
+        "field": "Computer Science"
+      },
+      {
+        "institution": "IXXI, Ecole Normale Superieure de Lyon",
+        "degree": "M.Sc.",
+        "field": "Computer Science"
+      },
+      {
+        "institution": "Ecole Normale Superieure de Lyon",
+        "degree": "B.Sc.",
+        "field": "Computer Science"
+      },
+      {
+        "institution": "Lycee Fenelon, Lycee Louis le Grand",
+        "degree": "Classes Preparatoires aux Grandes Ecoles",
+        "field": "Mathematics and Physics"
+      },
+      {
+        "institution": "Lycee Louis le Grand",
+        "degree": "French Baccalaureat S.",
+        "field": "Mathematics and Physics"
+      }
+    ],
+    "experience": [
+      {
+        "company": "LIP6/CNRS, Paris",
+        "title": "Research Internship"
+      },
+      {
+        "company": "ISCPIF/CNRS, Paris",
+        "title": "Research Internship"
+      },
+      {
+        "company": "LIP6/CNRS, Paris",
+        "title": "Research Internship"
+      },
+      {
+        "company": "Kelkoo.com",
+        "title": "Summer job"
+      },
+      {
+        "company": "MonsieurPrix.com",
+        "title": "Summer job"
+      }
+    ],
+    "skills": [
+      "JavaScript",
+      "node.js",
+      "Python",
+      "C",
+      "OCaml",
+      "CSS3",
+      "HTML5"
+    ],
+    "projects": [
+      {
+        "name": "Who did I forget ?"
+      },
+      {
+        "name": "Fellows"
+      },
+      {
+        "name": "Happy Flu"
+      }
+    ],
+    "certifications": []
+  },
+  "r12_jan_kuester": {
+    "resume_id": "r12_jan_kuester",
+    "source_file": "r12_jan_kuester.pdf",
+    "input_type": "scanned_pdf",
+    "layout": "designed",
+    "name": "Jan Kuster",
+    "email": "info@jankuester.com",
+    "phone": null,
+    "education": [
+      {
+        "institution": "University of Bremen",
+        "degree": "M.Sc.",
+        "field": "Digital Media"
+      }
+    ],
+    "experience": [
+      {
+        "company": "University of Bremen",
+        "title": "Software Engineer"
+      },
+      {
+        "company": "We4IT",
+        "title": "IT Consultant"
+      },
+      {
+        "company": "University of Bremen",
+        "title": "Scientific Employee"
+      },
+      {
+        "company": "University of Bremen",
+        "title": "Student Assistant"
+      }
+    ],
+    "skills": [
+      "Javascript",
+      "Blaze",
+      "Meteor",
+      "Bootstrap",
+      "MongoDB",
+      "HTML/CSS",
+      "LaTeX",
+      "Java",
+      "XPages",
+      "Webstorm",
+      "Git",
+      "Sourcetree",
+      "Linux",
+      "Office"
+    ],
+    "projects": [
+      {
+        "name": "Master Project - PrIMA"
+      }
+    ],
+    "certifications": []
+  },
+  "r13_john_public": {
+    "resume_id": "r13_john_public",
+    "source_file": "r13_john_public.pdf",
+    "input_type": "scanned_pdf",
+    "layout": "single_column",
+    "name": "John Q. Public",
+    "email": "jpublic@example.edu",
+    "phone": "555-356-7936",
+    "education": [
+      {
+        "institution": "University of California, Berkeley",
+        "degree": "B.S.",
+        "field": "Computer Science & Engineering"
+      }
+    ],
+    "experience": [
+      {
+        "company": "ACME, Inc",
+        "title": "Web Developer"
+      },
+      {
+        "company": "AJAX Hosting",
+        "title": "Lead Developer"
+      },
+      {
+        "company": "TinySoft",
+        "title": "Web Designer & Developer"
+      }
+    ],
+    "skills": [
+      "Prolog",
+      "Haskell",
+      "AWK",
+      "Erlang",
+      "Scheme",
+      "ML",
+      "XML",
+      "JSON",
+      "SOAP",
+      "REST",
+      "MySQL",
+      "PostgreSQL",
+      "Microsoft SQL",
+      "SVN",
+      "Vim",
+      "Emacs"
+    ],
+    "projects": [],
+    "certifications": []
+  },
+  "r18_sean_omurchu": {
+    "resume_id": "r18_sean_omurchu",
+    "source_file": "r18_sean_omurchu.pdf",
+    "input_type": "scanned_pdf",
+    "layout": "multi_column",
+    "name": "Sean O Murchu",
+    "email": "sean@example.com",
+    "phone": "+353 1 555 0100",
+    "education": [
+      {
+        "institution": "Tallaght Institute of Technology",
+        "degree": "M.Sc.",
+        "field": "Computer Science"
+      }
+    ],
+    "experience": [
+      {
+        "company": "Acme Corp",
+        "title": "Senior Software Engineer"
+      },
+      {
+        "company": "Liffey Labs",
+        "title": "Software Engineer"
+      }
+    ],
+    "skills": [
+      "Scala",
+      "Haskell",
+      "Go",
+      "Kafka",
+      "AWS",
+      "Kubernetes"
+    ],
+    "projects": [
+      {
+        "name": "open-source: kafka-idempotent"
+      }
+    ],
+    "certifications": [
+      {
+        "name": "Certified Kubernetes Administrator"
+      }
+    ]
+  },
+  "r19_harkunwar_kochar": {
+    "resume_id": "r19_harkunwar_kochar",
+    "source_file": "r19_harkunwar_kochar.pdf",
+    "input_type": "scanned_pdf",
+    "layout": "multi_column",
+    "name": "Harkunwar Kochar",
+    "email": "hello@example.com",
+    "phone": "604-123-4567",
+    "education": [
+      {
+        "institution": "University of British Columbia",
+        "degree": "BSc",
+        "field": "Computer Science"
+      }
+    ],
+    "experience": [
+      {
+        "company": "Splunk",
+        "title": "Software Engineer"
+      },
+      {
+        "company": "AppNeta",
+        "title": "Full Stack Developer Intern"
+      },
+      {
+        "company": "Better Way Lighting",
+        "title": "Embedded System Developer"
+      }
+    ],
+    "skills": [
+      "C",
+      "C++",
+      "CSS",
+      "HTML5",
+      "Java",
+      "JavaScript",
+      "Rust",
+      "TypeScript",
+      "NodeJS",
+      "Firebase",
+      "Git",
+      "Flutter",
+      "Express",
+      "Arduino",
+      "AWS",
+      "React",
+      "Terraform",
+      "Cypress",
+      "Selenium"
+    ],
+    "projects": [
+      {
+        "name": "NUTRI - NUTRITION TRACKER APP"
+      },
+      {
+        "name": "CYCSAFE VEST"
+      },
+      {
+        "name": "ROOT CHECKER"
+      }
+    ],
+    "certifications": []
+  },
+  "r21_john_doe_dark": {
+    "resume_id": "r21_john_doe_dark",
+    "source_file": "r21_john_doe_dark.png",
+    "input_type": "image",
+    "layout": "designed",
+    "name": "John Doe",
+    "email": "john.doe@email.com",
+    "phone": "0123 456789",
+    "education": [
+      {
+        "institution": "University A",
+        "degree": "Master of Arts",
+        "field": "Hacking and Computer Penetration"
+      },
+      {
+        "institution": "University B",
+        "degree": "Bachelor of Science",
+        "field": "Engineering"
+      }
+    ],
+    "experience": [
+      {
+        "company": "Company A",
+        "title": "Developer"
+      },
+      {
+        "company": "Company B",
+        "title": "Frontend Developer"
+      },
+      {
+        "company": "Company C",
+        "title": "Trainee"
+      }
+    ],
+    "skills": [
+      "HTML5",
+      "CSS3",
+      "JavaScript",
+      "Node.js",
+      "Angular 2",
+      "TypeScript",
+      "ES.Next",
+      "Docker",
+      "Adobe Photoshop",
+      "Illustrator"
+    ],
+    "projects": [],
+    "certifications": []
+  },
+  "r23_gayle_mcdowell": {
+    "resume_id": "r23_gayle_mcdowell",
+    "source_file": "r23_gayle_mcdowell.png",
+    "input_type": "image",
+    "layout": "single_column",
+    "name": "Gayle L. McDowell",
+    "email": "gayle@careercup.com",
+    "phone": "(555) 555-1212",
+    "education": [
+      {
+        "institution": "University of Pennsylvania",
+        "degree": "M.S.E.",
+        "field": "Computer and Information Science"
+      },
+      {
+        "institution": "University of Pennsylvania",
+        "degree": "B.S.E.",
+        "field": "Computer Science Engineering"
+      }
+    ],
+    "experience": [
+      {
+        "company": "Apple Computer",
+        "title": "Software Engineer, Intern"
+      },
+      {
+        "company": "Microsoft Corporation",
+        "title": "Lead Student Ambassador"
+      },
+      {
+        "company": "University of Pennsylvania",
+        "title": "Head Teaching Assistant"
+      },
+      {
+        "company": "Microsoft Corporation",
+        "title": "Software Design Engineer, Intern"
+      }
+    ],
+    "skills": [
+      "C++",
+      "C",
+      "Java",
+      "Objective-C",
+      "C#.NET",
+      "SQL",
+      "JavaScript",
+      "XSLT",
+      "XML (XSD) Schema",
+      "Visual Studio",
+      "Microsoft SQL Server",
+      "Eclipse",
+      "XCode",
+      "Interface Builder"
+    ],
+    "projects": [
+      {
+        "name": "Multi-User Drawing Tool"
+      },
+      {
+        "name": "Synchronized Calendar"
+      },
+      {
+        "name": "Operating System"
+      }
+    ],
+    "certifications": []
+  },
+  "r24_patrik_goldschmidt": {
+    "resume_id": "r24_patrik_goldschmidt",
+    "source_file": "r24_patrik_goldschmidt.png",
+    "input_type": "image",
+    "layout": "designed",
+    "name": "Patrik Goldschmidt",
+    "email": "goldschmidt.patrik@gmail.com",
+    "phone": null,
+    "education": [
+      {
+        "institution": "Brno University of Technology",
+        "degree": "Ph.D.",
+        "field": "Information Technology"
+      },
+      {
+        "institution": "Brno University of Technology",
+        "degree": "B.Sc. & M.Sc.",
+        "field": "Information Technology"
+      }
+    ],
+    "experience": [
+      {
+        "company": "Kempelen Institute of Intelligent Technologies",
+        "title": "Researcher"
+      },
+      {
+        "company": "Inria",
+        "title": "Visiting Researcher"
+      },
+      {
+        "company": "CESNET",
+        "title": "R&D Engineer"
+      }
+    ],
+    "skills": [
+      "Python",
+      "Jupyter",
+      "matplotlib",
+      "numpy",
+      "pandas",
+      "polars",
+      "scikit-learn",
+      "scipy",
+      "seaborn",
+      "shap",
+      "pytorch",
+      "pytorch geometric",
+      "pyod",
+      "xgboost",
+      "Bash",
+      "C",
+      "C++",
+      "git",
+      "Claude Code",
+      "SQL",
+      "Linux",
+      "W&B",
+      "Wireshark",
+      "NetFlow",
+      "PCAP"
+    ],
+    "projects": [
+      {
+        "name": "NIKTEF"
+      },
+      {
+        "name": "Mapping Public Datasets for Network Intrusion Detection"
+      }
+    ],
+    "certifications": []
+  },
+  "r25_jane_doe_madrid": {
+    "resume_id": "r25_jane_doe_madrid",
+    "source_file": "r25_jane_doe_madrid.png",
+    "input_type": "image",
+    "layout": "designed",
+    "name": "Jane Doe",
+    "email": "jane.doe@example.com",
+    "phone": "+1 (555) 123-4567",
+    "education": [
+      {
+        "institution": "State University",
+        "degree": "BSc",
+        "field": "Computer Science"
+      }
+    ],
+    "experience": [
+      {
+        "company": "Tech Corp",
+        "title": "Full-stack Engineer Intern"
+      },
+      {
+        "company": "Self Employed",
+        "title": "Open Source Contributor / Hobbyist Software Engineer"
+      },
+      {
+        "company": "Retail Co.",
+        "title": "Infrastructure Administrator"
+      }
+    ],
+    "skills": [
+      "React",
+      "Typescript",
+      "FastAPI",
+      "Svelte",
+      "Vite",
+      "Tailwind",
+      "NodeJS",
+      "Express",
+      "WebSockets",
+      "Astro",
+      "DynamoDB",
+      "MongoDB",
+      "Redis",
+      "Postgres",
+      "Prisma",
+      "SQLite",
+      "Firestore",
+      "AWS",
+      "GitHub Actions",
+      "Docker",
+      "Nginx",
+      "Vercel",
+      "Cloudflare",
+      "Go",
+      "Zig",
+      "C",
+      "C++",
+      "MCPs",
+      "OpenRouter",
+      "OpenCode",
+      "Agentic Skills",
+      "Python",
+      "Jest",
+      "Stripe"
+    ],
+    "projects": [
+      {
+        "name": "Task Tracker"
+      },
+      {
+        "name": "Realtime Chat"
+      },
+      {
+        "name": "Storefront"
+      }
+    ],
+    "certifications": [
+      {
+        "name": "Full-Stack Developer Professional Certificate"
+      }
+    ]
+  },
+  "r27_ban_gueco": {
+    "resume_id": "r27_ban_gueco",
+    "source_file": "r27_ban_gueco.jpg",
+    "input_type": "image",
+    "layout": "single_column",
+    "name": "Ban Gueco",
+    "email": null,
+    "phone": null,
+    "education": [
+      {
+        "institution": "Metropolitan University",
+        "degree": "Bachelor of Science",
+        "field": "Computer Science"
+      }
+    ],
+    "experience": [
+      {
+        "company": "Nimble Labs",
+        "title": "Full Stack Developer"
+      },
+      {
+        "company": "AstraTech Solutions",
+        "title": "Senior Software Engineer"
+      }
+    ],
+    "skills": [
+      "TypeScript",
+      "JavaScript",
+      "Go",
+      "Bash",
+      "HTML",
+      "CSS",
+      "React",
+      "Next.js",
+      "Sveltekit",
+      "Node.js",
+      "Express",
+      "Bun",
+      "Hono",
+      "Postman",
+      "Docker",
+      "Git",
+      "Github Actions"
+    ],
+    "projects": [
+      {
+        "name": "FleetOps Manager"
+      },
+      {
+        "name": "CityWatch Incident Tracker"
+      }
+    ],
+    "certifications": []
+  }
+}

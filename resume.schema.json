@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://goldenowl.asia/schemas/resume.schema.json",
+  "title": "Resume",
+  "description": "Structured representation of an extracted candidate resume.",
+  "type": "object",
+  "required": [
+    "name",
+    "email",
+    "phone",
+    "education",
+    "experience",
+    "skills",
+    "projects",
+    "certifications"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "resume_id": {
+      "type": ["string", "null"],
+      "description": "Unique identifier derived from the source filename (without extension)."
+    },
+    "source_file": {
+      "type": ["string", "null"],
+      "description": "Original filename of the resume."
+    },
+    "name": {
+      "type": ["string", "null"],
+      "description": "Full name of the candidate."
+    },
+    "email": {
+      "type": ["string", "null"],
+      "description": "Primary email address of the candidate."
+    },
+    "phone": {
+      "type": ["string", "null"],
+      "description": "Primary phone number of the candidate."
+    },
+    "location": {
+      "type": ["string", "null"],
+      "description": "City, state, or country of the candidate."
+    },
+    "summary": {
+      "type": ["string", "null"],
+      "description": "Brief professional summary or objective statement."
+    },
+    "education": {
+      "type": "array",
+      "description": "List of academic degrees and institutions attended.",
+      "items": {
+        "type": "object",
+        "required": ["institution", "degree"],
+        "additionalProperties": true,
+        "properties": {
+          "institution": {
+            "type": ["string", "null"],
+            "description": "University, college, or school name."
+          },
+          "degree": {
+            "type": ["string", "null"],
+            "description": "Degree earned or pursued (e.g., B.S., M.S.)."
+          },
+          "field": {
+            "type": ["string", "null"],
+            "description": "Major or field of study."
+          },
+          "start_date": {
+            "type": ["string", "null"],
+            "description": "Start year or month-year."
+          },
+          "end_date": {
+            "type": ["string", "null"],
+            "description": "Graduation year or expected graduation date."
+          },
+          "gpa": {
+            "type": ["string", "null"],
+            "description": "Grade point average if listed."
+          }
+        }
+      }
+    },
+    "experience": {
+      "type": "array",
+      "description": "List of work experience entries.",
+      "items": {
+        "type": "object",
+        "required": ["company", "title"],
+        "additionalProperties": true,
+        "properties": {
+          "company": {
+            "type": ["string", "null"],
+            "description": "Employer or organization name."
+          },
+          "title": {
+            "type": ["string", "null"],
+            "description": "Job title or role."
+          },
+          "start_date": {
+            "type": ["string", "null"],
+            "description": "Start date."
+          },
+          "end_date": {
+            "type": ["string", "null"],
+            "description": "End date or Present."
+          },
+          "location": {
+            "type": ["string", "null"],
+            "description": "Job location if listed."
+          },
+          "highlights": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Key responsibilities and achievements."
+          }
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "description": "List of technical and domain skills.",
+      "items": { "type": "string" }
+    },
+    "projects": {
+      "type": "array",
+      "description": "List of notable personal, academic, or open-source projects.",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": ["string", "null"],
+            "description": "Project title."
+          },
+          "description": {
+            "type": ["string", "null"],
+            "description": "Short description of what was built and impact."
+          },
+          "technologies": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Technologies or tools used in the project."
+          },
+          "url": {
+            "type": ["string", "null"],
+            "description": "Repository or demo URL if listed."
+          }
+        }
+      }
+    },
+    "certifications": {
+      "type": "array",
+      "description": "List of professional certifications or licenses.",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": ["string", "null"],
+            "description": "Certification title."
+          },
+          "issuer": {
+            "type": ["string", "null"],
+            "description": "Issuing organization."
+          },
+          "date": {
+            "type": ["string", "null"],
+            "description": "Issue or expiration date."
+          }
+        }
+      }
+    }
+  }
+}

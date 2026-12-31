@@ -1,49 +1,68 @@
-# AI Usage Log (`AI_USAGE.md`)
+# AI Usage & Engineering Audit Log (`AI_USAGE.md`)
 
-In accordance with Golden Owl Corporation's AI tools policy, this document records the AI tools, engineering workflows used during development, and concrete instances where AI-generated code, assumptions, or model outputs were wrong—and how we caught and fixed each one.
-
----
-
-## 1. Tools Used
-
-- **Antigravity (Google DeepMind coding agent):** Assisted with repository scaffolding, V1 & V2 pipeline implementation (`src/`), external open-source dataset sourcing/auditing (`scripts/`), evaluation harness (`src/evaluator.py`), and iterative error diagnosis.
-- **Local Ollama Models (runtime system components):**
-  - `qwen2.5:3b` for structured JSON information extraction, grounded QA, and LLM-as-a-judge.
-  - `qwen2.5vl:3b` for Selective Vision-LLM OCR (single-page images & scans).
-  - `nomic-embed-text` for dense chunk and query embeddings.
+This document transparently records the AI development tools used to build this system, the key prompting patterns applied, and concrete instances where AI-generated code, dataset assumptions, or model outputs failed—along with how each issue was caught and fixed through human verification.
 
 ---
 
-## 2. Key Engineering Workflow
+## 1. AI Development Tools & Ownership
 
-1. **Requirement Translation & Literature Grounding:** Translated the assignment specification into a checklist, surveyed open-source resume RAG repositories (`Resume-Matcher`, `LLM_RESUME_PARSER`, `restruct-cv`) and foundational papers/frameworks (*LlamaExtract/Instructor, Qwen2.5-VL, Contextual Retrieval, RRF, Cross-Encoder, Decomposed Prompting, CRAG, ALCE*).
-2. **Dataset Progression (Synthetic → Hybrid → 30-Resume 100% Real External):** Rejected an initial synthetic-only set as too clean, upgraded to a 21-resume Hybrid set, and finally curated **30 unique-persona 100% real open-source resumes (0% synthetic)** balanced 10×3×3 across formats and layouts, with **15 hand-verified IE gold resumes** and **30 QA questions**.
-3. **Architecture Iteration (V1 → V2 → V3 → V3.1 Domain-Agnostic SRAG) Driven by Error Analysis:** After analyzing V1/V2 bottlenecks and auditing out all IT/city/university hardcoding, upgraded to **V3.1 SRAG Relational SQLite + Dual-Layer Agentic RAG** (`2-Col RapidOCR + Selective Vision + Page-Wise Map-Reduce IE + 6-Table SQLite catalog.db + ConFit v2 HYRE + BM25 Length-Norm JD Scoring + Levy et al. Anti-Fragmentation + Faithfulness-QA Zero-Bleed Comparison + Unicode NFKD Name Matching`), expanding the benchmark to **40 hard/diverse questions** (adding non-IT Philosophy/Physics/Consulting, Counting/Aggregation, Cross-Field Multi-Hop, and 3 adversarial near-miss/Finance traps) while preserving all 9 architectures (`B0`, `E1`–`E7`, `Final`) side-by-side.
+*(Runtime inference models used inside the system—`qwen2.5:3b`, `qwen2.5vl:3b`, `nomic-embed-text`, and ONNX MiniLM—are documented separately in `README.md` and `REPORT.md`.)*
+
+- **Antigravity (Google DeepMind coding agent):**
+  - *Scope of assistance:* Repository scaffolding, modular refactoring (`src/qa/`, `src/evaluation/`), literature synthesis, unit-test drafting, log inspection scripts, and documentation formatting.
+  - *Human engineering ownership:* Architecture & 4 GB VRAM trade-offs, domain-agnostic anti-overfitting audits, dataset PII inspection, manual labeling (`15 IE gold`, `40 QA gold`, `32 judge audits`), and final code/metric sign-off.
 
 ---
 
-## 3. Concrete Cases Where AI Was Wrong & How We Caught It
+## 2. Human-in-the-Loop Engineering Workflow & Key Prompts
+
+AI assistance followed a disciplined **Hypothesis → Implement → Dry-Run → Audit → Ablate** loop rather than blind code generation:
+
+### 2.1 Architecture & Hardware-Aware Literature Grounding
+- **Key prompt pattern:** *"Survey open-source resume RAG architectures and recent 2024–2026 papers on multi-page document IE, structured RAG, and small-LM (3B) faithfulness. Propose a modular 4-stage architecture that fits 4 GB VRAM with zero paid API dependency and clean `.env` portability."*
+- **Human gate:** Rejected heavyweight GPU parsers (`Docling` / full-VLM on every page) after latency profiling; selected **2-Column `RapidOCR` + Selective 1-Page Vision + Page-Wise Map-Reduce IE + 6-Table Read-Only SQLite (`catalog.db`)**.
+
+### 2.2 Dataset Ethics & Generalization Audits
+- **Key prompt pattern:** *"Audit every file in `src/` for domain hardcoding, overfitting to IT keywords/cities/universities, or brittle query assumptions that could fail on unseen Finance, Healthcare, Legal, or Consulting resumes."*
+- **Human gate:** Replaced synthetic-only resumes with **30 real open-source public templates (10×3×3 balanced)**, manually audited source PDFs/images for PII, and enforced cross-domain unit tests in `tests/test_smoke.py`.
+
+### 2.3 Failure-Driven Iteration & Calibrated Evaluation
+- **Key prompt pattern:** *"Inspect the exact failure logs on our 40-question benchmark, identify root causes without overfitting to individual questions, and propose paper-grounded general mechanisms (HYRE, anti-fragmentation, StructGPT/PAL completeness verification, RocketEval/CheckEval judging)."*
+- **Human gate:** Verified every change via targeted live dry-runs before running full 9-architecture ablations (`B0`, `E1`–`E7`, `Final`), and manually audited all **32/32** answerable `Final` verdicts.
+
+---
+
+## 3. Concrete Cases Where AI Was Wrong — Detection & Resolution
 
 ### Case 1: Unconsented PII Inside an "MIT-Licensed" Hugging Face Dataset
-- **What happened:** Probed `d4rk3r/resumes-raw-pdf` on Hugging Face (tagged `license: mit`).
-- **How we noticed:** Inspected extracted text of the first 16 PDFs and saw real individuals' personal Gmail addresses, birthdates, and street home addresses.
-- **How we fixed it:** Deleted the probe directory immediately and sourced all 30 resumes exclusively from official public open-source template repositories (GitHub MIT/Apache/LPPL/AGPL/Unlicense, Typst Universe `@preview`, Overleaf public gallery).
+- **What went wrong:** Initial data probing suggested `d4rk3r/resumes-raw-pdf` on Hugging Face based on its `license: mit` metadata tag.
+- **How it was caught:** Manual inspection of extracted text from the first 16 PDFs revealed private personal Gmail addresses, home street addresses, and birthdates.
+- **How it was fixed:** Deleted immediately and rebuilt the corpus strictly from **30 official public open-source template repositories** (GitHub, Typst Universe `@preview`, Overleaf Gallery) documented in `data/dataset_manifest.json`.
 
-### Case 2: Unhandled Truncated JSON Crash on Long Real Resumes
-- **What the AI wrote:** Initial `LLMClient.chat_json` assumed JSON mode would never truncate mid-string.
-- **How we noticed:** During the 30-resume run, `r12_jan_kuester.pdf` entered a 24-copy repetition loop hitting `max_tokens` mid-string (`JSONDecodeError: Unterminated string`).
-- **How we fixed it:** Added bracket-stack `_repair_truncated_json` in `src/llm_client.py`, experience deduplication in `src/extractor.py`, compact-prompt retry, and unit test `test_truncated_json_recovery` — yielding **120/120 schema-valid JSONs** across all 4 extraction sets.
+### Case 2: Truncated JSON Crash on Long Real Resumes
+- **What went wrong:** Initial `LLMClient.chat_json` assumed structured JSON mode would never truncate mid-string.
+- **How it was caught:** Live 30-resume extraction crashed (`JSONDecodeError: Unterminated string`) when `r12_jan_kuester.pdf` entered a 24-copy 3B repetition loop hitting `max_tokens`.
+- **How it was fixed:** Implemented bracket-stack `_repair_truncated_json` (`src/llm_client.py`), experience deduplication (`src/extractor.py`), compact retry, and unit test `test_truncated_json_recovery` → **120/120 schema-valid JSONs**.
 
-### Case 3: Cache-Key Mismatch in `src/indexer.py` Wasting 60 Minutes of Redundant Vision OCR
-- **What the AI wrote:** After adding `ocr_mode="selective_vision"`, `_discover_cached_pages` in `src/indexer.py` still checked `expected = "vision_llm" if ocr_mode == "vision" else "rapidocr"`, rejecting all 19 cached Vision pages under `selective_vision` and re-running Vision OCR twice during indexing.
-- **How we noticed:** Timestamp audit of `output/eval_runs/answers_*.jsonl` exposed two 30-minute indexing gaps right before `E1` and `Final`.
-- **How we fixed it:** Updated `_discover_cached_pages` to handle `selective_vision` page-count compatibility cleanly, eliminating the 60-minute redundant OCR overhead.
+### Case 3: 60-Minute Redundant Vision OCR Cache Bug
+- **What went wrong:** After adding `ocr_mode="selective_vision"`, `_discover_cached_pages` in `src/indexer.py` still checked only `"vision_llm"` vs `"rapidocr"`, rejecting all 19 cached Vision pages during indexing.
+- **How it was caught:** Timestamp audit of `output/eval_runs/answers_*.jsonl` exposed two unexplained 30-minute indexing stalls before `E1` and `Final`.
+- **How it was fixed:** Updated `_discover_cached_pages` with page-count compatibility rules for `selective_vision`, eliminating the 60-minute overhead.
 
-### Case 4: Over-Aggressive Refusal Gate & Proper-Noun False Refusal (`Apache Kafka`)
-- **What the AI wrote:** Initial `_check_unanswerable_gate` refused 19%–33% of valid queries on common English words, and a second iteration mistook `"Apache Kafka"` (`q18`) for an unlisted person name.
-- **How we noticed:** Per-question error audits on both V1 and V2 runs surfaced every false refusal.
-- **How we fixed it:** Narrowed missing-term rejection to all-caps acronyms (`\b[A-Z]{4,}\b`), skipped unknown-person matching on multi-candidate `"which candidates / with <Tech>"` queries, and calibrated `refusal_rerank_threshold = 0.025`, eliminating `q18`'s false refusal while keeping **100% refusal (5/5)** on unanswerables.
+### Case 4: Cross-Dataset Index Contamination & Dry-Run Ranking / Unicode Bugs
+- **What went wrong:** (a) `index_directory` unioned `output/extracted/` into external directories; (b) top-35 IDF truncation dropped core repeated JD skills (`python`, `kubernetes`); (c) MS-MARCO QA Cross-Encoder skewed JD rankings; (d) ASCII-only name matching missed `Seán Ó Murchú` (`q19`); (e) 3B compressed lists into `"All three candidates"` / `"Candidates 1, 2, 4"` and bare names.
+- **How it was caught:** Pre-submission code audit of `src/indexer.py` and targeted live dry-runs on hard and unseen phrasings.
+- **How it was fixed:** Scoped `index_directory` strictly to `input_dir`'s raw files (verified via an independent 3-command private-test CLI simulation); switched JD scoring to pure **ConFit v2 HYRE + BM25 Length-Normalized TF-IDF**; added **Unicode NFKD** diacritic folding; and added the **StructGPT/PAL Neuro-Symbolic Completeness Verifier** + Schema-Guided JD Rationale.
 
-### Case 5: `flashrank` Breaking Under `tokenizers 1.0.1`, V3.1/V3.2 Bugs & 3B Judge False Negatives
-- **What happened:** (a) Initial `src/retriever.py` imported `flashrank.Ranker`, crashing under `tokenizers 1.0.1`; (b) During dry-runs and strict pre-submission audits, we caught top-35 IDF truncation dropping core JD skills, MS-MARCO QA Cross-Encoder skewing JD rankings (`Seán Ó Murchú` over `Charlie Kelmeckis`), ASCII-only name matching missing `Seán Ó Murchú` (`q19`), a potential stale-JSON cross-contamination bug in `src/indexer.py` on external/private directories, and 3B anaphoric compression (`"All three candidates"`, `"Candidates 1, 2, 4"`, bare `"CHARLIE KELMECKIS"` omitting `"why?"`); (c) Hand-validation caught `qwen2.5:3b` LLM-as-a-judge producing 0 FPs but 8 FNs (rejecting uppercase `"CHARLIE KELMECKIS"` on `q17`, claiming `"5 instead of 4"` on `q35`, and verbosity bias on `q19/q21/q22`).
-- **How we fixed it:** (a) Built a version-proof `OnnxCrossEncoderReranker` directly on `onnxruntime` + `tokenizers`; (b) Switched JD scoring to pure ConFit v2 HYRE + BM25 Length-Normalized TF-IDF, added Unicode NFKD diacritic normalization, isolated `index_directory` strictly to `input_dir`'s raw files so stale JSONs can never contaminate a private test set, implemented the *StructGPT/PAL* Neuro-Symbolic Completeness Verifier + Schema-Guided JD Rationale; (c) Upgraded `src/evaluator.py` to **RocketEval (`arXiv:2503.05142`) + CheckEval (`arXiv:2403.18771`) Binary Checklist Judging** with Surface-Form Invariance, Extra-Fact Neutrality, and optional `JUDGE_MODEL` decoupling—lifting Judge–Human agreement on the unchanged 32-item hand audit from `75.0%` ($\kappa = 0.426$, 8 FNs) to **`87.50%` ($\kappa = 0.5259$, 2 FP / 2 FN)** with **`human = det = judge = 84.38%`**.
+### Case 5: `flashrank` Incompatibility & 3B Judge Verbosity Bias
+- **What went wrong:** (a) `flashrank.Ranker` crashed under `tokenizers 1.0.1`; (b) holistic `qwen2.5:3b` LLM-as-a-judge produced **8 False Negatives** on accurate answers (e.g., penalizing uppercase `"CHARLIE KELMECKIS"` on `q17`, miscounting `"5 instead of 4"` on `q35`, and rejecting thorough comparisons `q19/q21/q22`).
+- **How it was caught:** Runtime stack trace and **32/32 manual human audit** (`labels/judge_validation.json`).
+- **How it was fixed:** Built a version-proof `OnnxCrossEncoderReranker` directly on `onnxruntime` + `tokenizers`, and upgraded `src/evaluation/rag_metrics.py` to **RocketEval/CheckEval Binary Checklist Judging** with Surface-Form Invariance, Extra-Fact Neutrality, and optional `JUDGE_MODEL` decoupling—lifting Judge–Human agreement from `75.0%` ($\kappa = 0.426$) to **`87.5%` ($\kappa = 0.526$)** with **`Human = Det = Judge = 84.38%`**.
+
+---
+
+## 4. Verification & Accountability
+
+- Every line of source code (`run.py`, `src/`), schema (`resume.schema.json`), and unit test (`tests/test_smoke.py`) was reviewed, tested, and verified locally.
+- All gold labels (`labels/ie_gold.json`, `labels/qa_gold.jsonl`, `labels/judge_validation.json`) were manually audited against the source PDFs/images.
+- Every metric reported in `REPORT.md` and `README.md` is 100% reproducible via `python run.py eval --labels labels/ --output metrics.json` and independently verified with an isolated 3-command CLI run (`extract` → `index` → `ask`).

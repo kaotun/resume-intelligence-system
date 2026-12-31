@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 from src.config import Settings
-from src.evaluator import run_full_evaluation
+from src.evaluation import run_full_evaluation
 from src.extractor import extract_directory
 from src.indexer import index_directory
 from src.qa import answer_questions_file

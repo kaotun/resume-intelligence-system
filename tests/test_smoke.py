@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 import jsonschema
 
-from src.evaluator import _greedy_list_match, _norm_phone, _prf
+from src.evaluation import _greedy_list_match, _norm_phone, _prf
 from src.extractor import _dedup_experience, _merge_page_extractions, _split_and_clean_skills
 from src.indexer import build_sqlite_catalog, chunk_page_fixed, chunk_page_section, normalize_abbreviations
 from src.llm_client import extract_json_object

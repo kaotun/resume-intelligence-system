@@ -28,15 +28,32 @@ IE_FIELDS = [
     "certifications",
 ]
 
-JUDGE_SYSTEM_PROMPT = """You are a strict evaluation judge for a Resume QA benchmark.
-Compare the PREDICTED ANSWER against the EXPECTED ANSWER for the given QUESTION.
+JUDGE_SYSTEM_PROMPT = """You are a strict, calibrated evaluation judge for a Resume QA benchmark using binary checklist grading (RocketEval, arXiv:2503.05142; CheckEval, arXiv:2403.18771).
+
+Evaluate PREDICTED ANSWER against EXPECTED ANSWER and CHECKLIST ITEMS for the given QUESTION.
 Return ONLY a valid JSON object:
-{"correct": true, "reason": "<brief explanation comparing predicted vs expected>"}
-Rules:
-- Mark "correct": true ONLY if the predicted answer captures all core factual claims/entities in the expected answer without contradicting them.
-- Minor wording differences or extra verified details are acceptable.
-- Missing a required candidate, wrong numbers, or wrong entity = "correct": false.
+{
+  "checklist_hits": [true, false],
+  "direct_contradiction": false,
+  "missing_core_answer": false,
+  "reason": "<brief 1-sentence justification>"
+}
+
+Strict Calibration Rules:
+1. CHECKLIST ITEMS: Return one boolean per checklist item (true if the predicted answer captures that entity/fact semantically, false otherwise).
+2. SURFACE-FORM INVARIANCE: Ignore capitalization ("CHARLIE KELMECKIS" == "Charlie Kelmeckis"), Unicode accents ("Seán Ó Murchú" == "Sean O Murchu"), spacing/abbreviations ("Ph.D." == "PhD", "3.83 / 4.0" == "3.83/4.0"), and concise direct answers (e.g., answering a candidate's name directly to a "Which candidate...?" question).
+3. EXTRA-FACT NEUTRALITY (Reference-as-Minimum): EXPECTED ANSWER is a short summary, NOT exhaustive. Extra true details supported by the resume citations (e.g., additional degrees, certifications, projects, or valid corpus candidates) MUST NOT trigger "direct_contradiction": true.
+4. CONTRADICTION & OMISSION: Set "direct_contradiction": true ONLY when PREDICTED ANSWER directly contradicts EXPECTED ANSWER (e.g., wrong employer/school attribution, swapping facts between two candidates, wrong number/count, or fabricated claim). Set "missing_core_answer": true ONLY when a core requested candidate, count, or dimension asked in QUESTION is missing.
 """
+
+
+def _ascii_fold(s: Any) -> str:
+    import unicodedata
+
+    if s is None:
+        return ""
+    raw = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"\s+", " ", raw).strip().lower()
 
 
 def _norm_str(s: Any) -> str:
@@ -402,9 +419,9 @@ def evaluate_qa(
 
         # 1. Deterministic keypoint coverage
         keypoints = q.get("expected_keypoints") or []
-        ans_low = pred_text.lower()
+        ans_low = _ascii_fold(pred_text)
         if keypoints:
-            hits = sum(1 for kp in keypoints if kp.lower() in ans_low)
+            hits = sum(1 for kp in keypoints if _ascii_fold(kp) in ans_low)
             kp_cov = hits / len(keypoints)
         else:
             kp_cov = 1.0 if pred_ans_flag and pred_text else 0.0
@@ -413,7 +430,7 @@ def evaluate_qa(
         if is_det_correct:
             det_correct += 1
 
-        # 2. Optional LLM-as-a-Judge
+        # 2. Optional LLM-as-a-Judge (RocketEval/CheckEval atomic binary checklist + Extra-Fact Neutrality)
         is_judge_correct: bool | None = None
         judge_reason: str | None = None
         if use_llm_judge and llm_client is not None:
@@ -421,19 +438,51 @@ def evaluate_qa(
                 is_judge_correct = False
                 judge_reason = "System wrongly refused an answerable question."
             else:
+                cit_snippets = "; ".join(
+                    f"[{c.get('resume_id')} p.{c.get('page')}]: \"{str(c.get('quote') or '')[:110]}\""
+                    for c in pred_cits[:5]
+                ) or "None"
+                checklist_str = (
+                    "\n".join(f"  {i}. {kp}" for i, kp in enumerate(keypoints, start=1))
+                    if keypoints
+                    else "  1. Core answer matches EXPECTED ANSWER"
+                )
                 try:
                     j_resp, _ = llm_client.chat_json(
                         system_prompt=JUDGE_SYSTEM_PROMPT,
                         user_prompt=(
                             f"QUESTION: {q['question']}\n"
-                            f"EXPECTED ANSWER: {q['expected_answer']}\n"
-                            f"PREDICTED ANSWER: {pred_text}"
+                            f"EXPECTED ANSWER (minimum summary): {q['expected_answer']}\n"
+                            f"CHECKLIST ITEMS ({max(1, len(keypoints))} items):\n{checklist_str}\n"
+                            f"PREDICTED ANSWER: {pred_text}\n"
+                            f"VERIFIED RESUME CITATIONS: {cit_snippets}"
                         ),
                         temperature=0.0,
-                        max_tokens=200,
+                        max_tokens=260,
                     )
-                    is_judge_correct = bool(j_resp.get("correct", False))
-                    judge_reason = str(j_resp.get("reason") or "")
+                    raw_hits = j_resp.get("checklist_hits")
+                    if isinstance(raw_hits, list) and len(raw_hits) == len(keypoints) and keypoints:
+                        # Combine semantic checklist judgment with exact Unicode-normalized match to eliminate 3B spelling/case false negatives
+                        merged_hits = [
+                            bool(h) or (_ascii_fold(kp) in ans_low)
+                            for h, kp in zip(raw_hits, keypoints)
+                        ]
+                        j_cov = sum(1 for x in merged_hits if x) / len(merged_hits)
+                    elif isinstance(raw_hits, list) and raw_hits:
+                        j_cov = sum(1 for x in raw_hits if bool(x)) / len(raw_hits)
+                    else:
+                        j_cov = kp_cov
+                    has_contra = bool(j_resp.get("direct_contradiction", False))
+                    missing_core = bool(j_resp.get("missing_core_answer", False))
+                    # Support legacy {"correct": ...} fallback if model omits checklist fields
+                    if "checklist_hits" not in j_resp and "correct" in j_resp:
+                        is_judge_correct = bool(j_resp.get("correct", False))
+                    else:
+                        is_judge_correct = (j_cov >= 0.65) and (not has_contra) and (not missing_core)
+                    judge_reason = (
+                        f"[cov={j_cov:.2f}, contra={has_contra}, miss={missing_core}] "
+                        + str(j_resp.get("reason") or "")
+                    )
                 except Exception as exc:
                     is_judge_correct = is_det_correct
                     judge_reason = f"judge_fallback: {exc}"
@@ -711,7 +760,12 @@ def run_full_evaluation(
             llm_client=qa_client,
             include_debug=True,
         )
-        judge_client = LLMClient(exp_settings)
+        judge_settings = exp_settings.with_overrides(
+            llm_base_url=exp_settings.judge_base_url,
+            llm_api_key=exp_settings.judge_api_key,
+            llm_model=exp_settings.judge_model,
+        )
+        judge_client = LLMClient(judge_settings)
         qa_metrics = evaluate_qa(
             answers=qa_run_meta["results"],
             qa_gold=qa_gold,

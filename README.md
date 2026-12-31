@@ -14,7 +14,7 @@ Built for the **Golden Owl Corporation — AI Intern Assignment (v1.0)** on a lo
 
 ---
 
-## System Architecture (V3.1)
+## System Architecture (V3.2)
 
 ```mermaid
 flowchart LR
@@ -22,7 +22,7 @@ flowchart LR
     B --> C["2. Map-Reduce IE<br/>Per-Page 3B → Merge<br/>Schema Guard"]
     B --> D["3A. Vector Index<br/>Dense + BM25 + RRF<br/>ONNX Reranker"]
     C --> E["3B. Relational Store<br/>JSON + 6-Table SQLite"]
-    D & E --> F["4. SRAG QA Router<br/>SQL · HYRE JD · Compare<br/>CRAG Gate · Citations"]
+    D & E --> F["4. SRAG QA Router<br/>SQL · HYRE JD · Neuro-Sym<br/>CRAG Gate · Citations"]
     F --> G["Grounded JSONL<br/>Answer + Exact Quotes"]
 
     style A fill:#eff6ff,stroke:#3b82f6,color:#1e3a8a
@@ -42,12 +42,12 @@ All metrics are reproducible with one command (`python run.py eval --labels labe
 
 | Architecture | IE Macro F1 | IE Micro F1 | Page R@5 | MRR | QA (Det) | QA (Judge) | QA (Human) | Citation | Refusal | False Refusal | QA Latency | Cost |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`B0` Baseline** (RapidOCR, 1-pass, Fixed, Dense) | `0.764` | `0.718` | `0.690` | `0.708` | `0.406` | `0.531` | — | `0.875` | `1.000` | `0.063` | `3.88s` | **\$0.00** |
-| **`E2` Map-Reduce IE** (2-Col RapidOCR + Per-Page IE) | **`0.818`** | `0.770` | `0.690` | `0.708` | `0.438` | `0.500` | — | `0.813` | `1.000` | `0.063` | `3.84s` | **\$0.00** |
-| **`E7` SRAG SQLite** (Relational SQL + Anti-Frag.) | `0.764` | `0.718` | `0.690` | `0.708` | `0.688` | `0.594` | — | `0.938` | `1.000` | `0.031` | `5.95s` | **\$0.00** |
-| **`Final` (V3.1 Combined)** | `0.797` | **`0.777`** | **`0.872`** | **`0.875`** | **`0.719`** | **`0.688`** | **`0.750`** *(32Q)* | **`1.000`** | **`1.000`** | **`0.000`** | `5.20s` | **\$0.00** |
+| **`B0` Baseline** (RapidOCR, 1-pass, Fixed, Dense) | `0.764` | `0.718` | `0.690` | `0.708` | `0.438` | `0.406` | — | `0.844` | `1.000` | `0.031` | `3.99s` | **\$0.00** |
+| **`E2` Map-Reduce IE** (2-Col RapidOCR + Per-Page IE) | **`0.818`** | `0.770` | `0.690` | `0.708` | `0.469` | `0.469` | — | `0.875` | `1.000` | `0.031` | `3.83s` | **\$0.00** |
+| **`E7` SRAG SQLite** (Relational SQL + HYRE + Verifier) | `0.764` | `0.718` | `0.690` | `0.708` | `0.781` | `0.813` | — | `0.938` | `1.000` | `0.031` | `7.75s` | **\$0.00** |
+| **`Final` (Combined System)** | `0.797` | **`0.777`** | **`0.872`** | **`0.875`** | **`0.844`** | **`0.844`** | **`0.844`** *(32Q)* | **`1.000`** | **`1.000`** | **`0.000`** | `6.37s` | **\$0.00** |
 
-> **Zero Domain Hardcoding:** `Final` achieves **100% (3/3)** on non-IT resumes (Philosophy, Physics, PwC Consulting), **100% (2/2)** on conjunctive multi-hop queries, **100% (32/32)** citation source & verbatim quote groundedness, **100% (8/8)** unanswerable refusal (including 3 adversarial traps), and **80.0% (32/40)** overall hand-validated accuracy.
+> **Zero Domain Hardcoding & Calibrated Evaluation:** `Final` achieves **84.4% (27/32)** across Human, Deterministic, and RocketEval/CheckEval Judge metrics (**87.5% [35/40]** overall incl. refusal; **87.5% Judge–Human agreement**, $\kappa = 0.5259$), **100% (3/3)** on non-IT resumes (Philosophy, Physics, PwC Consulting), **100% (2/2)** on aggregation/counting, **100% (32/32)** citation & quote groundedness, **100% (8/8)** unanswerable refusal, and **0.0%** false refusals.
 
 ---
 
@@ -58,7 +58,7 @@ All metrics are reproducible with one command (`python run.py eval --labels labe
 - **Dual-Store Hybrid + SRAG Index ([`src/indexer.py`](src/indexer.py), [`src/retriever.py`](src/retriever.py)):**
   - *Layer A:* Section-aware `[Candidate | Page | Section]` chunks + `nomic-embed-text` dense + `BM25Okapi` fused via **RRF** + CPU ONNX Cross-Encoder (`ms-marco-MiniLM-L-12-v2`).
   - *Layer B:* Read-only **6-table SQLite (`catalog.db`, 0 MB VRAM)** (*SRAG, ICLR 2026*) with dotted-abbreviation normalization (`Ph.D.` → `PhD`, `C.P.A.` → `CPA`), Unicode NFKD international name matching, and **ConFit v2 HYRE + BM25 Length-Norm** JD scoring.
-- **Agentic QA & Guardrails ([`src/qa.py`](src/qa.py)):** Decomposed query router (single, multi-candidate, aggregation, multi-hop, comparison, JD fit), *Levy et al.* anti-fragmentation tables, *Faithfulness-QA* zero-bleed entity-isolated comparisons, CRAG refusal gates, and ALCE verbatim quote snapping.
+- **Agentic QA & Guardrails ([`src/qa.py`](src/qa.py)):** Decomposed query router (single, multi-candidate, aggregation, multi-hop, comparison, JD fit), *Levy et al.* anti-fragmentation tables, *StructGPT/PAL* Neuro-Symbolic Completeness Verifier + Schema-Guided JD Rationale, *Faithfulness-QA* zero-bleed entity-isolated comparisons, CRAG refusal gates (incl. `CGPA`), and ALCE verbatim quote snapping.
 
 ---
 
@@ -110,6 +110,8 @@ python run.py index --input data/resumes
 python run.py ask --questions labels/qa_gold.jsonl --output output/answers.jsonl
 
 # 4. Reproduce all 9 ablation experiments (B0, E1-E7, Final) reported in REPORT.md
+#    (Note: ~2-2.5h full cold run on a 4 GB local GPU; ~5-8 min on gpt-4o-mini with LLM_CONCURRENCY=6;
+#     use --baseline-only or --reuse-extracted for faster runs)
 python run.py eval --labels labels/ --output metrics.json
 ```
 

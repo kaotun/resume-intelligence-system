@@ -382,16 +382,19 @@ def index_directory(
     index_dir = settings.index_dir
     index_dir.mkdir(parents=True, exist_ok=True)
 
-    # Search for raw resumes and extracted JSONs in input_dir (and optional extracted_dir / subdirs)
+    # Search for raw resumes and extracted JSONs strictly inside input_dir (and explicit extracted_dir if passed)
     candidate_dirs = [input_dir]
     if extracted_dir:
         candidate_dirs.append(extracted_dir)
     for sub in ("raw", "resumes", "extracted", "output"):
         if (input_dir / sub).is_dir():
             candidate_dirs.append(input_dir / sub)
-    # Also check workspace default extracted dir if input_dir is data/resumes
-    default_ext = input_dir.parent.parent / "output" / "extracted"
-    if default_ext.is_dir() and default_ext not in candidate_dirs:
+    # Only reuse workspace output/extracted when indexing the default data/resumes corpus (never on external/private dirs)
+    from src.config import ROOT_DIR
+
+    default_resumes = (ROOT_DIR / "data" / "resumes").resolve()
+    default_ext = ROOT_DIR / "output" / "extracted"
+    if input_dir.resolve() == default_resumes and default_ext.is_dir() and default_ext not in candidate_dirs:
         candidate_dirs.append(default_ext)
 
     raw_files_map: dict[str, Path] = {}
@@ -403,7 +406,8 @@ def index_directory(
     extracted_map = _discover_extracted_jsons(candidate_dirs)
     cached_pages_map = _discover_cached_pages(candidate_dirs, settings.ocr_mode)
 
-    all_resume_ids = sorted(set(raw_files_map.keys()) | set(extracted_map.keys()))
+    # When raw files are present, scope strictly to those resume_ids so stale JSONs never contaminate a private test set
+    all_resume_ids = sorted(raw_files_map.keys()) if raw_files_map else sorted(extracted_map.keys())
     if not all_resume_ids:
         raise FileNotFoundError(f"No raw resumes or extracted JSON files found under {input_dir}")
 

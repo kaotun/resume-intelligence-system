@@ -494,23 +494,12 @@ class ResumeIndex:
         total_weight = sum(term_weight[t] for t in active_jd_terms) or 1.0
         avg_dl = sum(doc_lengths) / max(1, len(doc_lengths))
 
-        # ConFit v2 HYRE: symmetric Resume-to-Hypothetical-Resume embedding (8192-token bi-encoder)
+        # ConFit v2 HYRE (arXiv:2502.12361): symmetric Resume-to-Hypothetical-Resume bi-encoder matching
+        # (avoids MS-MARCO QA Cross-Encoder score skew on keyword-dense JDs while generalizing to any industry)
         hyre_text = self._generate_hypothetical_resume(jd_text)
         vecs = self.llm_client.embed_texts([hyre_text[:2500]] + profile_texts)
         hyre_vec = vecs[0]
         cand_vecs = vecs[1:]
-
-        # Cross-Encoder scoring on CPU ONNX with compact query + compact profile (fits 512-token MiniLM window)
-        top_weighted_terms = sorted(active_jd_terms, key=lambda t: term_weight[t], reverse=True)[:25]
-        ce_query = f"{jd_text.splitlines()[0][:120]} | Key requirements: {', '.join(top_weighted_terms)}"
-        ce_passages = [p[:900] for p in concise_profiles]
-        try:
-            ce_scores = _get_reranker().score_pairs(ce_query, ce_passages)
-        except Exception:
-            ce_scores = [0.5] * len(rids)
-        ce_arr = np.asarray(ce_scores, dtype=np.float32)
-        ce_min, ce_max = float(ce_arr.min()), float(ce_arr.max())
-        ce_norm = ((ce_arr - ce_min) / (ce_max - ce_min)) if (ce_max - ce_min) > 0.25 else ce_arr
 
         jd_term_set = set(active_jd_terms)
         scored: list[tuple[str, float, dict[str, Any]]] = []
@@ -528,12 +517,11 @@ class ResumeIndex:
             len_norm = 1.0 - b_len + b_len * (doc_lengths[i] / max(1.0, avg_dl))
             bm25_cov = min(1.0, raw_cov / max(0.75, len_norm))
             hyre_sim = float(cand_vecs[i] @ hyre_vec)
-            ce_sim = float(ce_norm[i])
             cert_tokens = set(
                 tokenize_for_bm25(" ".join(c.get("name", "") for c in (rec.get("certifications") or [])))
             )
             cert_bonus = 0.02 if (cert_tokens & jd_term_set) else 0.0
-            total = 0.55 * bm25_cov + 0.35 * hyre_sim + 0.08 * ce_sim + cert_bonus
+            total = 0.56 * bm25_cov + 0.42 * hyre_sim + cert_bonus
             scored.append(
                 (
                     rid,
@@ -544,7 +532,6 @@ class ResumeIndex:
                         "matched_jd_terms": matched_terms,
                         "term_coverage": round(bm25_cov, 3),
                         "dense_similarity": round(hyre_sim, 3),
-                        "cross_encoder_score": round(ce_sim, 3),
                     },
                 )
             )

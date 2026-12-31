@@ -35,6 +35,11 @@ class Settings:
     embedding_api_key: str = "ollama"
     embedding_model: str = "nomic-embed-text"
 
+    # Optional decoupled LLM-as-a-Judge (defaults to LLM_* if unset; set to >=7B or gpt-4o-mini to reduce self-bias)
+    judge_base_url: str = "http://localhost:11434/v1"
+    judge_api_key: str = "ollama"
+    judge_model: str = "qwen2.5:3b"
+
     # Rate limit, concurrency & pricing (USD per 1M tokens)
     llm_rpm_limit: float = 0.0
     llm_concurrency: int = 1            # Set 4-8 for Cloud API / GPU server; 1 for 4GB local VRAM
@@ -82,6 +87,9 @@ class Settings:
             embedding_base_url=os.getenv("EMBEDDING_BASE_URL", os.getenv("LLM_BASE_URL", "http://localhost:11434/v1")),
             embedding_api_key=os.getenv("EMBEDDING_API_KEY", os.getenv("LLM_API_KEY", "ollama")),
             embedding_model=os.getenv("EMBEDDING_MODEL", "nomic-embed-text"),
+            judge_base_url=os.getenv("JUDGE_BASE_URL", os.getenv("LLM_BASE_URL", "http://localhost:11434/v1")),
+            judge_api_key=os.getenv("JUDGE_API_KEY", os.getenv("LLM_API_KEY", "ollama")),
+            judge_model=os.getenv("JUDGE_MODEL", os.getenv("LLM_MODEL", "qwen2.5:3b")),
             llm_rpm_limit=float(os.getenv("LLM_RPM_LIMIT", "0")),
             llm_concurrency=max(1, int(os.getenv("LLM_CONCURRENCY", "1"))),
             llm_input_cost_per_1m=float(os.getenv("LLM_INPUT_COST_PER_1M", "0.0")),

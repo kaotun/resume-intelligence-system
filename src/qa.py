@@ -42,7 +42,30 @@ Strict Rules:
 1. If the requested information is NOT present in the provided resumes (for example: salary expectations, visa/work permit status, notice period, a candidate who does not exist, or a skill no candidate has), you MUST set "answerable": false, "citations": [], and state clearly that you cannot find the answer in the provided resumes.
 2. Every citation MUST use an exact resume_id and integer page number from the provided context.
 3. Every "quote" MUST be copied verbatim from the provided context (10 to 30 words is ideal).
-4. For multi-candidate or comparison questions, include ALL relevant candidates found in the evidence and include at least one citation per candidate mentioned.
+4. For multi-candidate, counting, or comparison questions, ALWAYS write out EVERY candidate's full name explicitly (NEVER compress into "All three candidates" or "Candidates 1, 2, and 4") and include at least one citation per candidate mentioned.
+"""
+
+JD_QA_SYSTEM_PROMPT = """You are a strict, evidence-grounded Resume Intelligence Analyst evaluating candidates against a Job Description.
+Answer using ONLY the provided Job Description, ranked candidate profiles, and resume excerpts.
+
+Return ONLY a single valid JSON object with this exact schema:
+{
+  "answer": "Complete 2 to 4 sentence prose answer explicitly naming the top/matching candidate(s) AND explaining WHY based on concrete skills, experience, education, projects, and JD alignment.",
+  "rationale": "Concise evidence-backed summary of matched JD qualifications and concrete resume proof.",
+  "answerable": true,
+  "citations": [
+    {
+      "resume_id": "exact resume_id from the context",
+      "page": 1,
+      "quote": "exact verbatim substring from that resume page"
+    }
+  ]
+}
+
+Strict Rules:
+1. NEVER return only a bare candidate name without explaining why; always ground the selection in concrete skills, roles, education, or certifications from the provided excerpts.
+2. When asked for the top N candidates, list N distinct candidates in ranked order with brief justification for each.
+3. Every citation MUST use an exact resume_id, integer page number, and verbatim quote from the provided context.
 """
 
 ISOLATED_FACT_SYSTEM_PROMPT = """You are a strict resume fact extractor.
@@ -817,7 +840,8 @@ def _answer_comparison_decomposed(
             f"certifications=[{certs}]; skills=[{skills}]\n\n"
             f"=== RESUME TEXT (ONLY {cname}) ===\n{page_blocks}\n\n"
             f"=== COMPARISON QUESTION ===\n{question}\n\n"
-            f"Extract ONLY the verified facts about {cname} needed to answer this comparison."
+            f"Extract ONLY the verified facts about {cname} needed to answer EVERY dimension of this comparison "
+            f"(explicitly include education/universities, companies/internships, projects, skills, certifications, or locations from the Structured summary and resume text whenever asked)."
         )
         try:
             res, _ = llm_client.chat_json(
@@ -1045,9 +1069,18 @@ def _select_chunks_for_query(
         for rank_i, (rid, score, info) in enumerate(ranked_cands[:5], start=1):
             rec = index.catalog.get(rid, {})
             certs = ", ".join(c.get("name", "") for c in (rec.get("certifications") or [])) or "None"
+            edu_brief = "; ".join(
+                f"{e.get('degree') or ''} {e.get('institution') or ''}".strip()
+                for e in (rec.get("education") or [])[:2]
+            ) or "N/A"
+            exp_brief = "; ".join(
+                f"{e.get('title') or ''} @ {e.get('company') or ''}".strip()
+                for e in (rec.get("experience") or [])[:3]
+            ) or "N/A"
             summary_lines.append(
                 f"Rank #{rank_i}: {info['name']} (resume_id={rid}, location={info['location']}, "
-                f"jd_fit_score={score}, cross_encoder={info.get('cross_encoder_score')}, "
+                f"jd_fit_score={score}, bm25={info.get('term_coverage')}, hyre={info.get('dense_similarity')}, "
+                f"education=[{edu_brief}], experience=[{exp_brief}], "
                 f"matched_terms={len(info['matched_jd_terms'])} [{', '.join(info['matched_jd_terms'][:14])}], "
                 f"certifications={certs})"
             )
@@ -1099,17 +1132,17 @@ def _select_chunks_for_query(
                 n_m = len(prefilter_matches)
                 header_tag = (
                     f"=== SRAG VERIFIED DISTINCT CANDIDATES (EXACT TOTAL COUNT = {n_m}) ===\n"
-                    f"INSTRUCTION: State the exact count ({n_m}) and list ALL {n_m} numbered distinct candidates below without omitting or duplicating any name."
+                    f"INSTRUCTION: State the exact count ({n_m}) and explicitly write EVERY full candidate name below without omitting, compressing, or duplicating any name."
                     if query_type == "aggregation"
                     else f"=== SRAG VERIFIED DISTINCT CANDIDATES (TOTAL = {n_m}) ===\n"
-                    f"INSTRUCTION: List ALL {n_m} numbered candidates below who satisfy the question without omitting or duplicating any name, and cite each candidate."
+                    f"INSTRUCTION: Explicitly write out the FULL NAME of every matching candidate below (NEVER say 'All candidates' or refer to candidates by numbers) and cite each candidate."
                 )
                 lines = [header_tag]
                 if sql_used:
                     lines.append(f"(Relational query on catalog.db: {sql_used})")
-                for idx_m, m in enumerate(prefilter_matches, start=1):
+                for m in prefilter_matches:
                     lines.append(
-                        f"{idx_m}. {m['name']} (resume_id={m['resume_id']}, page={m['page']}): \"{m['quote']}\""
+                        f"- {m['name']} (resume_id={m['resume_id']}, page={m['page']}): \"{m['quote']}\""
                     )
                     # Build clean 1-line verified chunk per candidate (Levy et al. 2025: avoids multi-doc raw snippet fragmentation!)
                     chunks.append(
@@ -1176,6 +1209,99 @@ def _select_chunks_for_query(
             return chunks, extra_notes, prefilter_matches
 
     return index.retrieve(question, top_k=settings.top_k_final), extra_notes, prefilter_matches
+
+
+def _verify_and_complete_answer(
+    answer_text: str,
+    rationale_text: str,
+    question: str,
+    query_type: str,
+    prefilter_matches: list[dict[str, Any]],
+    extra_notes: str,
+    index: ResumeIndex | None = None,
+) -> str:
+    """Neuro-Symbolic Completeness Verifier (StructGPT, EMNLP 2023; PAL, ICML 2023).
+
+    Fixes 3B small-LM synthesis degenerations (anaphoric/index compression like 'All three candidates' or
+    'Candidates 1, 2, and 4', aggregation name drops, and bare-name JD answers missing rationale) strictly
+    from verified retrieved records while preserving valid LLM semantic filtering. 100% domain-agnostic.
+    """
+    import unicodedata
+
+    def _norm(s: str) -> str:
+        return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode("ascii").lower()
+
+    ans_norm = _norm(answer_text)
+
+    # 1. Verified SRAG / prefilter completeness check (multi_candidate, aggregation, conjunctive jd_relevance)
+    if prefilter_matches:
+        n_m = len(prefilter_matches)
+        names = [str(m.get("name") or m.get("resume_id")) for m in prefilter_matches]
+
+        def _is_named(nm: str) -> bool:
+            nm_n = _norm(nm)
+            if not nm_n:
+                return False
+            if nm_n in ans_norm:
+                return True
+            parts = [p for p in nm_n.split() if len(p) >= 3]
+            return len(parts) >= 2 and parts[0] in ans_norm and parts[-1] in ans_norm
+
+        named_count = sum(1 for nm in names if _is_named(nm))
+        has_anaphoric_compression = bool(
+            re.search(r"\bcandidates?\s+\d+", answer_text, flags=re.I)
+            or re.search(
+                r"\ball\s+(?:two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?:candidates?|applicants?|resumes?)\b",
+                answer_text,
+                flags=re.I,
+            )
+        )
+
+        needs_completion = (
+            named_count == 0
+            or has_anaphoric_compression
+            or (query_type == "aggregation" and n_m >= 2 and named_count < n_m)
+            or (query_type == "jd_relevance" and n_m >= 2 and named_count < n_m)
+        )
+        if needs_completion:
+            name_list = (
+                names[0]
+                if n_m == 1
+                else (", ".join(names[:-1]) + f", and {names[-1]}")
+            )
+            ev_parts = []
+            for m in prefilter_matches[:8]:
+                q_snip = str(m.get("quote") or "").strip()[:120]
+                if q_snip:
+                    ev_parts.append(f"{m['name']} (p.{m.get('page', 1)}: \"{q_snip}\")")
+            ev_str = (" Supporting evidence: " + "; ".join(ev_parts) + ".") if ev_parts else ""
+            if query_type == "aggregation":
+                return f"{n_m} candidates match the criteria: {name_list}.{ev_str}"
+            if query_type == "jd_relevance":
+                return f"{name_list} combine all the specified job description requirements.{ev_str}"
+            return f"The matching candidates are {name_list}.{ev_str}"
+        return answer_text
+
+    # 2. Schema-guided JD rationale completion (prevents bare-name answers like "CHARLIE KELMECKIS" omitting "why?")
+    if query_type == "jd_relevance" and len(answer_text.split()) < 14:
+        combined = answer_text
+        if rationale_text and _norm(rationale_text)[:40] not in _norm(combined):
+            combined = f"{combined}: {rationale_text}" if combined else rationale_text
+        if len(combined.split()) < 14 and extra_notes:
+            rank_lines = [ln.strip() for ln in extra_notes.splitlines() if ln.strip().startswith("Rank #")]
+            chosen_line = None
+            for rl in rank_lines:
+                m_nm = re.search(r"Rank #\d+:\s*([^(]+)\(", rl)
+                if m_nm and _norm(m_nm.group(1).strip()) in _norm(combined):
+                    chosen_line = rl
+                    break
+            if not chosen_line and rank_lines:
+                chosen_line = rank_lines[0]
+            if chosen_line:
+                combined = f"{combined} — grounded in resume evidence: {chosen_line}"
+        return combined
+
+    return answer_text
 
 
 def answer_question(
@@ -1264,9 +1390,10 @@ def answer_question(
             )
     user_prompt = "\n\n".join(ctx_blocks) + f"\n\n=== QUESTION ===\n{question}"
 
+    sys_prompt = JD_QA_SYSTEM_PROMPT if (decomposed and query_type == "jd_relevance" and not prefilter_matches) else QA_SYSTEM_PROMPT
     try:
         raw_resp, _ = llm_client.chat_json(
-            system_prompt=QA_SYSTEM_PROMPT,
+            system_prompt=sys_prompt,
             user_prompt=user_prompt,
             temperature=0.0,
             max_tokens=950,
@@ -1279,8 +1406,23 @@ def answer_question(
         }
 
     answer_text = _flatten_answer_to_prose(raw_resp.get("answer"))
+    rationale_text = _flatten_answer_to_prose(raw_resp.get("rationale"))
     answerable = bool(raw_resp.get("answerable", True))
     raw_citations = raw_resp.get("citations") or []
+
+    # Neuro-Symbolic Completeness Verifier (StructGPT, EMNLP 2023; PAL, ICML 2023):
+    # Prevents 3B anaphoric compression ("All three candidates", "Candidates 1, 2, 4"), aggregation name drops,
+    # and bare-name JD answers without rationale while preserving valid semantic filtering.
+    if decomposed and answerable:
+        answer_text = _verify_and_complete_answer(
+            answer_text=answer_text,
+            rationale_text=rationale_text,
+            question=question,
+            query_type=query_type,
+            prefilter_matches=prefilter_matches,
+            extra_notes=extra_notes,
+            index=index,
+        )
 
     # Check if the answer text itself indicates refusal
     ans_low = answer_text.lower()

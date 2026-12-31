@@ -22,6 +22,7 @@ from src.qa import (
     _extract_syntactic_person_names,
     _flatten_answer_to_prose,
     _term_in_text,
+    _verify_and_complete_answer,
     _verify_and_snap_quote,
 )
 from src.retriever import extract_dynamic_jd_terms
@@ -253,6 +254,28 @@ def test_v31_zero_hardcode_upgrades() -> None:
     assert _detect_query_type("Count the resumes that list clinical trials.", []) == "aggregation"
     assert _detect_query_type("How many people hold a Master's degree?", []) == "aggregation"
     assert _detect_query_type("Who is the best match for the role?", []) == "jd_relevance"
+
+    # 4. Neuro-Symbolic Completeness Verifier (StructGPT/PAL — domain-agnostic Finance + IT checks)
+    fin_matches = [
+        {"resume_id": "f1", "name": "Elena Rostova", "page": 1, "quote": "CFA Level III, Bloomberg Terminal"},
+        {"resume_id": "f2", "name": "Marcus Vance", "page": 1, "quote": "CFA Charterholder, IFRS"},
+        {"resume_id": "f3", "name": "Sophia Lin", "page": 2, "quote": "CFA Level II, DCF valuation"},
+    ]
+    # Anaphoric compression -> expanded with full names
+    fixed_anaph = _verify_and_complete_answer("All three candidates hold a CFA.", "", "Which candidates hold a CFA?", "multi_candidate", fin_matches, "")
+    assert "Elena Rostova" in fixed_anaph and "Marcus Vance" in fixed_anaph and "Sophia Lin" in fixed_anaph, fixed_anaph
+    # Index compression -> expanded with full names
+    fixed_idx = _verify_and_complete_answer("Candidates 1 and 2 hold a CFA.", "", "Which candidates hold a CFA?", "multi_candidate", fin_matches, "")
+    assert "Elena Rostova" in fixed_idx and "Marcus Vance" in fixed_idx, fixed_idx
+    # Aggregation count-name mismatch -> all 3 named with exact count
+    fixed_agg = _verify_and_complete_answer("3 candidates hold a CFA: Elena Rostova and Marcus Vance.", "", "How many candidates hold a CFA, and who are they?", "aggregation", fin_matches, "")
+    assert fixed_agg.startswith("3 candidates") and "Sophia Lin" in fixed_agg, fixed_agg
+    # Valid semantic filtering preserved (when LLM explicitly named subset without index compression)
+    kept = _verify_and_complete_answer("Elena Rostova and Marcus Vance hold active CFA charters.", "", "Which candidates hold CFA?", "multi_candidate", fin_matches, "")
+    assert kept == "Elena Rostova and Marcus Vance hold active CFA charters.", kept
+    # Bare-name JD answer -> enriched with rationale
+    fixed_jd = _verify_and_complete_answer("Elena Rostova", "Strongest alignment with IFRS reporting, CFA Level III, and UBS financial modeling experience.", "Who is the best fit and why?", "jd_relevance", [], "")
+    assert "Elena Rostova" in fixed_jd and "IFRS" in fixed_jd, fixed_jd
 
 
 if __name__ == "__main__":
